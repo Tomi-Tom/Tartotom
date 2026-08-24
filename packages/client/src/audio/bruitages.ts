@@ -1,0 +1,177 @@
+/**
+ * Les bruits de l'atelier.
+ *
+ * Chacun est décrit par ce qu'il imite, pas par ses réglages : « la louche qui
+ * verse » est du bruit filtré qui s'ouvre puis se referme, « la sonnerie du
+ * four » est une cloche à deux partiels. C'est ce qui permet de les régler à
+ * l'oreille sans relire la moitié du fichier.
+ *
+ * Aucun ne dépasse une seconde. Un bruitage long dans un jeu où l'on appuie
+ * trois fois par seconde devient une bouillie au bout de dix secondes.
+ */
+
+import { bruitBlanc, bus, reveiller } from './moteur';
+
+interface Note {
+  /** Hauteur en hertz. */
+  hz: number;
+  /** Retard avant l'attaque, en secondes. */
+  quand: number;
+  duree: number;
+  volume: number;
+  forme?: OscillatorType;
+}
+
+function jouerNotes(notes: readonly Note[]): void {
+  const ctx = reveiller();
+  const sortie = bus();
+  if (!ctx || !sortie) return;
+  const t0 = ctx.currentTime;
+
+  for (const note of notes) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = note.forme ?? 'triangle';
+    osc.frequency.setValueAtTime(note.hz, t0 + note.quand);
+    gain.gain.setValueAtTime(0, t0 + note.quand);
+    gain.gain.linearRampToValueAtTime(note.volume, t0 + note.quand + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.quand + note.duree);
+    osc.connect(gain);
+    gain.connect(sortie);
+    osc.start(t0 + note.quand);
+    osc.stop(t0 + note.quand + note.duree + 0.02);
+  }
+}
+
+interface Souffle {
+  quand: number;
+  duree: number;
+  volume: number;
+  /** Fréquence de coupure au départ et à l'arrivée. */
+  de: number;
+  vers: number;
+  q?: number;
+}
+
+function jouerSouffle(s: Souffle): void {
+  const ctx = reveiller();
+  const sortie = bus();
+  if (!ctx || !sortie) return;
+  const t0 = ctx.currentTime + s.quand;
+
+  const source = ctx.createBufferSource();
+  source.buffer = bruitBlanc(ctx);
+  source.loop = true;
+
+  const filtre = ctx.createBiquadFilter();
+  filtre.type = 'bandpass';
+  filtre.frequency.setValueAtTime(s.de, t0);
+  filtre.frequency.exponentialRampToValueAtTime(Math.max(40, s.vers), t0 + s.duree);
+  filtre.Q.value = s.q ?? 1.4;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(s.volume, t0 + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + s.duree);
+
+  source.connect(filtre);
+  filtre.connect(gain);
+  gain.connect(sortie);
+  source.start(t0);
+  source.stop(t0 + s.duree + 0.05);
+}
+
+/** La molette qu'on tourne : un clic sec, rien de plus. */
+export function clic(): void {
+  jouerNotes([{ hz: 880, quand: 0, duree: 0.05, volume: 0.1, forme: 'square' }]);
+  jouerSouffle({ quand: 0, duree: 0.05, volume: 0.05, de: 2600, vers: 1200 });
+}
+
+/** La louche : le bruit s'ouvre, puis se referme quand la pâte a fini de couler. */
+export function verser(etage: number): void {
+  jouerSouffle({ quand: 0, duree: 0.28, volume: 0.16, de: 500, vers: 180, q: 0.9 });
+  jouerNotes([{ hz: 180 + etage * 45, quand: 0.02, duree: 0.22, volume: 0.14, forme: 'sine' }]);
+}
+
+/** La sonnerie du four : deux partiels, comme une vraie cloche. */
+export function defourner(bon: boolean): void {
+  const base = bon ? 1046 : 740;
+  jouerNotes([
+    { hz: base, quand: 0, duree: 0.55, volume: 0.16, forme: 'sine' },
+    { hz: base * 2.76, quand: 0, duree: 0.32, volume: 0.06, forme: 'sine' },
+    { hz: base * 1.5, quand: 0.02, duree: 0.4, volume: 0.05, forme: 'sine' },
+  ]);
+  jouerSouffle({ quand: 0, duree: 0.35, volume: 0.06, de: 900, vers: 300, q: 0.8 });
+}
+
+/** Un décor qu'on saupoudre. */
+export function decorer(pose: boolean): void {
+  jouerSouffle({ quand: 0, duree: 0.16, volume: 0.1, de: pose ? 3200 : 1600, vers: pose ? 5200 : 900, q: 2.2 });
+  jouerNotes([{ hz: pose ? 1568 : 784, quand: 0, duree: 0.1, volume: 0.07, forme: 'sine' }]);
+}
+
+/** Le glaçage qui nappe. */
+export function napper(): void {
+  jouerSouffle({ quand: 0, duree: 0.34, volume: 0.12, de: 700, vers: 260, q: 1.1 });
+}
+
+/** Le client repart content, ou pas du tout. */
+export function livrer(etoiles: number, parfait: boolean): void {
+  if (parfait) {
+    // Un arpège majeur qui monte : c'est le seul son du jeu qui grimpe.
+    jouerNotes([
+      { hz: 523, quand: 0, duree: 0.16, volume: 0.13 },
+      { hz: 659, quand: 0.08, duree: 0.16, volume: 0.13 },
+      { hz: 784, quand: 0.16, duree: 0.18, volume: 0.13 },
+      { hz: 1046, quand: 0.24, duree: 0.34, volume: 0.15 },
+    ]);
+    return;
+  }
+  if (etoiles >= 3) {
+    jouerNotes([
+      { hz: 523, quand: 0, duree: 0.14, volume: 0.11 },
+      { hz: 698, quand: 0.09, duree: 0.22, volume: 0.11 },
+    ]);
+    return;
+  }
+  jouerNotes([
+    { hz: 233, quand: 0, duree: 0.2, volume: 0.13, forme: 'sawtooth' },
+    { hz: 196, quand: 0.11, duree: 0.3, volume: 0.13, forme: 'sawtooth' },
+  ]);
+}
+
+/** Une vie perdue : un coup sourd, plus bas que tout le reste. */
+export function perdreUneVie(): void {
+  jouerNotes([
+    { hz: 147, quand: 0, duree: 0.45, volume: 0.18, forme: 'sine' },
+    { hz: 110, quand: 0.06, duree: 0.5, volume: 0.12, forme: 'sine' },
+  ]);
+  jouerSouffle({ quand: 0, duree: 0.4, volume: 0.09, de: 400, vers: 90, q: 0.7 });
+}
+
+/** Le palier suivant : une petite fanfare de trois notes. */
+export function monterDePalier(): void {
+  jouerNotes([
+    { hz: 587, quand: 0, duree: 0.18, volume: 0.13 },
+    { hz: 784, quand: 0.12, duree: 0.18, volume: 0.13 },
+    { hz: 988, quand: 0.24, duree: 0.16, volume: 0.13 },
+    { hz: 1175, quand: 0.34, duree: 0.42, volume: 0.16 },
+  ]);
+}
+
+/** La fin de la partie : la même fanfare, retournée. */
+export function finir(): void {
+  jouerNotes([
+    { hz: 659, quand: 0, duree: 0.24, volume: 0.13 },
+    { hz: 523, quand: 0.18, duree: 0.24, volume: 0.13 },
+    { hz: 415, quand: 0.36, duree: 0.28, volume: 0.13 },
+    { hz: 311, quand: 0.54, duree: 0.7, volume: 0.14, forme: 'sine' },
+  ]);
+}
+
+/** Le dernier quart d'heure du chrono : un tic par seconde. */
+export function tic(urgent: boolean): void {
+  jouerNotes([
+    { hz: urgent ? 1400 : 1000, quand: 0, duree: 0.05, volume: urgent ? 0.11 : 0.07, forme: 'square' },
+  ]);
+}

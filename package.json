@@ -1,0 +1,27 @@
+{
+  "name": "tartopom",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tartopom — la chaîne de pâtisserie où le gâteau ne vous attend pas",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "packages/client"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @tartopom/engine && npm run dev -w @tartopom/client",
+    "build": "npm run build -w @tartopom/engine && npm run build -w @tartopom/client",
+    "test": "npm run test -w @tartopom/engine && npm run test -w @tartopom/client",
+    "typecheck": "npm run typecheck -w @tartopom/engine && npm run typecheck -w @tartopom/client",
+    "check:purete": "node scripts/check-purete.mjs",
+    "check:cibles": "node scripts/check-cibles.mjs",
+    "check:catalogue": "node scripts/check-catalogue.mjs",
+    "check": "npm run typecheck && npm run check:purete && npm run check:cibles && npm run test && npm run build && npm run check:catalogue"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

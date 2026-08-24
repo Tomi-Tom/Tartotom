@@ -21,6 +21,15 @@ export interface ReglagesJoueur {
   libelles: boolean;
   /** Réduire les animations, pour ceux que le mouvement gêne. */
   calme: boolean;
+  /**
+   * Écrire le signe de chaque parfum sur les pastilles et sur les gâteaux.
+   *
+   * Sans lui, le jeu demande de distinguer fraise de framboise et pistache de
+   * citron à la seule couleur, ce qui le rend injouable à une personne sur
+   * douze. Avec lui, la carte de commande et la vitrine portent le même signe,
+   * et la comparaison redevient possible sans la teinte.
+   */
+  motifs: boolean;
 }
 
 export const REGLAGES_PAR_DEFAUT: ReglagesJoueur = {
@@ -28,6 +37,7 @@ export const REGLAGES_PAR_DEFAUT: ReglagesJoueur = {
   volume: 0.7,
   libelles: true,
   calme: false,
+  motifs: false,
 };
 
 function lire(cle: string): unknown {
@@ -68,6 +78,7 @@ export function chargerReglages(): ReglagesJoueur {
         : REGLAGES_PAR_DEFAUT.volume,
     libelles: typeof o.libelles === 'boolean' ? o.libelles : REGLAGES_PAR_DEFAUT.libelles,
     calme: typeof o.calme === 'boolean' ? o.calme : REGLAGES_PAR_DEFAUT.calme,
+    motifs: typeof o.motifs === 'boolean' ? o.motifs : REGLAGES_PAR_DEFAUT.motifs,
   };
 }
 

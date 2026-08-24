@@ -19,6 +19,7 @@
 import type { Cuisson, Decor, Finition, Gateau, Parfum, Point } from '@tartopom/engine';
 import {
   GARNITURE_TEINTES,
+  MOTIF_PARFUM,
   aretesDuBas,
   contour,
   dedans,
@@ -26,6 +27,7 @@ import {
   nuancer,
   teintesCuites,
   couleurGlacage,
+  versRvb,
 } from '@tartopom/engine';
 
 export interface Cadre {
@@ -46,6 +48,17 @@ export interface OptionsGateau {
   opacite?: number;
   /** Fait pencher le gâteau, en radians. Sert au moment où il tombe dans la vitrine. */
   penche?: number;
+  /**
+   * Écrire le signe de chaque parfum sur sa tranche, et celui du glaçage sur le
+   * dessus.
+   *
+   * Le jeu demande de comparer des teintes — fraise contre framboise, pistache
+   * contre citron — ce qui le rend injouable à qui a une vision des couleurs
+   * différente. Le signe est peint **sur le gâteau**, et pas seulement sur les
+   * boutons, parce que ce qu'il faut comparer, c'est la carte de commande et la
+   * vitrine : mettre le repère d'un seul côté ne servirait à rien.
+   */
+  motifs?: boolean;
 }
 
 /** Aplatissement de la perspective : 1 serait vu de dessus, 0 de profil. */
@@ -123,6 +136,33 @@ function dessinerDalle(
   tracer(ctx, points, cx, cy, rx, ry);
   ctx.fillStyle = couleurDessus;
   ctx.fill();
+}
+
+/**
+ * Le signe d'un parfum, posé au centre d'une surface.
+ *
+ * Il se peint en clair sur les teintes sombres et en sombre sur les claires,
+ * parce qu'un signe qu'on ne distingue pas ne sert à personne — et que le
+ * réglage existe précisément pour ceux qui ne peuvent pas s'en remettre à la
+ * teinte.
+ */
+function ecrireMotif(
+  ctx: CanvasRenderingContext2D,
+  signe: string,
+  x: number,
+  y: number,
+  taille: number,
+  fond: string,
+): void {
+  if (taille < 5) return;
+  const clair = versRvb(fond).reduce((a, b) => a + b, 0) > 400;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.round(taille)}px "Baloo 2", system-ui, sans-serif`;
+  ctx.fillStyle = clair ? 'rgba(40,24,32,0.62)' : 'rgba(255,255,255,0.78)';
+  ctx.fillText(signe, x, y);
+  ctx.restore();
 }
 
 /** Le contour d'un glaçage ondulé : le même, avec une houle qui suit le bord. */
@@ -352,9 +392,16 @@ function mesurer(gateau: Gateau, cadre: Cadre): Mesures {
     (cadre.hauteur * 0.96) / hauteurUnites,
   );
 
+  // Le gâteau est calé **en bas** de son cadre, jamais centré.
+  //
+  // Un gâteau se pose sur quelque chose : sur le tapis, sur une assiette, sur le
+  // comptoir. Centré, il flottait — et cela ne se voyait pas tant que tous les
+  // gâteaux avaient la même hauteur, puis un moule vide, plus court qu'un gâteau
+  // à un étage, s'est mis à léviter au-dessus du tapis avec son ombre restée en
+  // bas.
   const centreX = cadre.x + cadre.largeur / 2;
   const hauteurReelle = hauteurUnites * rayon;
-  const hautDuCadre = cadre.y + (cadre.hauteur - hauteurReelle) / 2;
+  const hautDuCadre = cadre.y + Math.max(0, cadre.hauteur - hauteurReelle);
   const cyDessus = hautDuCadre + (dresse + APLATI) * rayon;
   const cyBas = cyDessus + pile * rayon;
 
@@ -463,6 +510,9 @@ export function dessinerGateau(
     const hauteur = ETAGE * m.rayon;
     y -= hauteur;
     dessinerDalle(ctx, points, cx, y, rx, ry, hauteur, teintes.mie, teintes.croute);
+    if (options.motifs) {
+      ecrireMotif(ctx, MOTIF_PARFUM[parfum], cx, y + hauteur * 0.62, hauteur * 0.62, teintes.croute);
+    }
 
     if (i < n - 1 && gateau.garniture !== 'aucune') {
       const rxG = m.rayon * (1 - RETRAIT * (i + 0.5)) * 1.02;
@@ -529,6 +579,10 @@ export function dessinerGateau(
     ctx.ellipse(cx - rxG * 0.28, y - ryG * 0.3, rxG * 0.42, ryG * 0.36, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+
+    if (options.motifs && gateau.glacage !== 'aucun') {
+      ecrireMotif(ctx, MOTIF_PARFUM[gateau.glacage], cx, y, ryG * 0.95, teinteGlacage);
+    }
   } else {
     // Sans glaçage, le dessus reste de la mie : on l'éclaircit à peine pour que
     // la lumière vienne bien d'en haut.

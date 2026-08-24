@@ -19,15 +19,19 @@ import {
   GARNITURE_TEINTES,
   MAISON,
   REPERES,
+  SEUIL_POUBELLE,
   ZONE_DOREE,
   carteVisible,
   contour,
   couleurGlacage,
   melanger,
   nuancer,
+  repartie,
   repereDe,
 } from '@tartopom/engine';
 import { dessinerGateau } from './gateau';
+import type { Nuee, Secousse } from './particules';
+import { dessinerVisage, humeurDeLaNote } from './visage';
 
 export interface Effet {
   /** Où l'effet apparaît, en fraction de tapis. */
@@ -55,6 +59,14 @@ export interface Scene {
   /** Secondes depuis le début, pour animer le tapis et les vapeurs. */
   temps: number;
   calme: boolean;
+  nuee: Nuee;
+  secousse: Secousse;
+  /** Écrire le signe des parfums sur les gâteaux. */
+  motifs: boolean;
+  /** L'identifiant du moule que la poubelle prendrait, souligné sur le tapis. */
+  aJeter: number | null;
+  /** Le poste que le didacticiel désigne, entouré tant que la bulle est là. */
+  posteMontre: string | null;
 }
 
 export interface Boite {
@@ -79,7 +91,6 @@ interface Plan {
   carteL: number;
   plaqueY: number;
   plaqueH: number;
-  plaqueL: number;
 }
 
 /**
@@ -118,7 +129,6 @@ function planifier(L: number, H: number): Plan {
     carteL,
     plaqueY: tapisY + tapisH + Math.max(3, H * 0.012),
     plaqueH,
-    plaqueL: Math.max(40, Math.min(78, (L - marge * 2) / 7.35)),
   };
 }
 
@@ -293,16 +303,41 @@ const ICONES: Record<string, string> = {
   decor: '✿',
 };
 
-/** Les plaques sous le tapis : le nom du poste, sa zone, et son réglage. */
+/**
+ * Les plaques sous le tapis : le nom du poste, sa zone, et son réglage.
+ *
+ * Elles sont réparties **régulièrement**, et non posées à l'aplomb de leur
+ * poste. Deux raisons, toutes deux découvertes en regardant l'écran :
+ *
+ * — les postes du tapis ne sont pas régulièrement espacés (le four est large,
+ *   la finition étroite), si bien que « Glaçage » et « Finition » se
+ *   chevauchaient de neuf pixels sur un écran de 390. La seconde plaque
+ *   recouvrait la fin du mot de la première, et l'on lisait « Glaçag » ;
+ *
+ * — la plaque du moule, à l'entrée exacte du tapis, sortait à moitié de
+ *   l'écran : ni lisible, ni touchable.
+ *
+ * Un trait relie chaque plaque à l'endroit où son poste agit vraiment, et la
+ * zone est en plus marquée sur le tapis lui-même. Ce qui décide reste donc à sa
+ * place ; seule l'étiquette se range.
+ */
+function placeDeLaPlaque(plan: Plan, rang: number, combien: number): { x: number; l: number } {
+  const disponible = plan.L - 4;
+  const pas = disponible / combien;
+  const l = Math.max(38, pas - 4);
+  return { x: 2 + rang * pas + (pas - l) / 2, l };
+}
+
 function dessinerPlaques(
   ctx: CanvasRenderingContext2D,
   plan: Plan,
   chaine: Chaine,
   posteActif: string | null,
+  posteMontre: string | null,
 ): void {
-  const ouverts = new Set(chaine.palier.postes);
-  for (const repere of REPERES) {
-    if (!ouverts.has(repere.poste)) continue;
+  const ouverts = REPERES.filter((r) => chaine.palier.postes.includes(r.poste));
+
+  ouverts.forEach((repere, rang) => {
     const cx = xDe(plan, repere.position);
     const actif = posteActif === repere.poste;
     const occupe = chaine.pieces.some(
@@ -317,22 +352,18 @@ function dessinerPlaques(
       ctx.fillRect(zx0, plan.tapisY - 3, zx1 - zx0, 3);
     }
 
-    const l = plan.plaqueL;
+    const { x, l } = placeDeLaPlaque(plan, rang, ouverts.length);
     const h = plan.plaqueH;
-    // La plaque du moule est à l'entrée exacte du tapis, donc à moitié dehors
-    // si on la centre honnêtement. On la ramène dans l'écran : une plaque
-    // rognée n'est ni lisible ni touchable, et le trait sur le tapis suffit à
-    // dire où le poste agit vraiment.
-    const x = Math.max(2, Math.min(plan.L - l - 2, cx - l / 2)) ;
     const y = plan.plaqueY;
     const cxPlaque = x + l / 2;
 
+    const montre = posteMontre === repere.poste;
     ctx.fillStyle = occupe ? MAISON.menthe : actif ? '#ffffff' : 'rgba(255,255,255,0.72)';
     cheminArrondi(ctx, x, y, l, h, 10);
     ctx.fill();
-    if (occupe || actif) {
-      ctx.strokeStyle = occupe ? MAISON.menthe : 'rgba(74,33,48,0.25)';
-      ctx.lineWidth = 2;
+    if (occupe || actif || montre) {
+      ctx.strokeStyle = montre ? MAISON.or : occupe ? MAISON.menthe : 'rgba(74,33,48,0.25)';
+      ctx.lineWidth = montre ? 3 : 2;
       ctx.stroke();
     }
 
@@ -341,13 +372,19 @@ function dessinerPlaques(
     ctx.textBaseline = 'middle';
     ctx.font = `${Math.round(h * 0.34)}px "Baloo 2", sans-serif`;
     ctx.fillText(ICONES[repere.poste] ?? '•', cxPlaque, y + h * 0.32);
-    ctx.font = `600 ${Math.max(9, Math.round(h * 0.26))}px "Baloo 2", sans-serif`;
+
+    // Le libellé rétrécit jusqu'à tenir dans sa plaque plutôt que d'être rogné.
+    let taille = Math.max(9, Math.round(h * 0.26));
+    ctx.font = `600 ${taille}px "Baloo 2", sans-serif`;
+    while (taille > 7 && ctx.measureText(repere.court).width > l - 8) {
+      taille -= 1;
+      ctx.font = `600 ${taille}px "Baloo 2", sans-serif`;
+    }
     ctx.fillText(repere.court, cxPlaque, y + h * 0.75);
 
-    // Le trait qui rattache la plaque à l'endroit réel du tapis, quand les deux
-    // ne coïncident plus.
-    if (Math.abs(cxPlaque - cx) > 2) {
-      ctx.strokeStyle = 'rgba(74,33,48,0.28)';
+    // Le trait qui rattache la plaque à l'endroit réel du tapis.
+    if (Math.abs(cxPlaque - cx) > 3) {
+      ctx.strokeStyle = 'rgba(74,33,48,0.24)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(cx, plan.tapisY + plan.tapisH);
@@ -365,7 +402,7 @@ function dessinerPlaques(
       ctx.lineWidth = 1;
       ctx.stroke();
     }
-  }
+  });
 }
 
 /** Le distributeur de moules, à gauche : il montre la forme qui va sortir. */
@@ -444,6 +481,7 @@ function dessinerCarte(
   plan: Plan,
   piece: Piece,
   visible: boolean,
+  motifs: boolean,
 ): void {
   const l = plan.carteL;
   const h = plan.carteH;
@@ -465,15 +503,25 @@ function dessinerCarte(
   cheminArrondi(ctx, x, y, l, h, 12);
   ctx.stroke();
 
-  // Le petit onglet du haut, avec le prénom du client.
+  // Le petit onglet du haut : la tête du client et son prénom. Le visage vient
+  // de la graine que le modèle porte depuis toujours — sans lui, une commande
+  // n'est qu'un prénom, et l'on ne se souvient pas de qui attend quoi.
   ctx.fillStyle = MAISON.rose;
-  cheminArrondi(ctx, x + l * 0.12, y - 6, l * 0.76, 16, 8);
+  cheminArrondi(ctx, x + l * 0.1, y - 7, l * 0.8, 18, 9);
   ctx.fill();
+
+  const rTete = 7;
+  dessinerVisage(ctx, piece.commande.client.graine, x + l * 0.1 + rTete + 3, y + 2, {
+    rayon: rTete,
+    humeur: 'attente',
+  });
+
   ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.max(9, Math.round(l * 0.15))}px "Baloo 2", sans-serif`;
-  ctx.fillText(piece.commande.client.nom, cx, y + 2);
+  ctx.font = `700 ${Math.max(9, Math.round(l * 0.14))}px "Baloo 2", sans-serif`;
+  ctx.fillText(piece.commande.client.nom, x + l * 0.1 + rTete * 2 + 6, y + 2);
+  ctx.textAlign = 'center';
 
   if (!visible) {
     // La carte est retournée : au dernier palier, c'est la mémoire qui joue.
@@ -492,11 +540,11 @@ function dessinerCarte(
     largeur: l - 6,
     hauteur: h - 14 - (piece.commande.gateau.garniture !== 'aucune' ? 13 : 4),
   };
-  dessinerGateau(ctx, piece.commande.gateau, zoneGateau, { points: 44 });
+  dessinerGateau(ctx, piece.commande.gateau, zoneGateau, { points: 44, motifs });
 
   if (piece.commande.gateau.garniture !== 'aucune') {
     const teinte = GARNITURE_TEINTES[piece.commande.gateau.garniture];
-    const by = y + h - 9;
+    const by = y + h - 12;
     ctx.fillStyle = teinte;
     cheminArrondi(ctx, cx - l * 0.3, by - 5, l * 0.6, 10, 5);
     ctx.fill();
@@ -507,76 +555,149 @@ function dessinerCarte(
 }
 
 /** Le gâteau en cours, posé sur le tapis, avec ce qui lui manque encore. */
-function dessinerPiece(ctx: CanvasRenderingContext2D, plan: Plan, piece: Piece): void {
+function dessinerPiece(
+  ctx: CanvasRenderingContext2D,
+  plan: Plan,
+  piece: Piece,
+  motifs: boolean,
+  vise: boolean,
+): void {
   const largeur = Math.min(plan.gateauH * 1.05, (plan.L - plan.marge * 2) / 4);
   // Borné comme la carte : à la toute fin du tapis, un gâteau centré sur sa
   // position réelle sort à moitié de l'écran, et le dernier geste — poser les
   // décors — se ferait sur un objet qu'on ne voit plus.
   const cx = xBorne(plan, piece.x, largeur);
+
+  // Le moule que la poubelle prendrait porte un halo rouge sous lui : le bouton
+  // « Jeter » nomme déjà le client, mais on ne lit pas un bouton quand trois
+  // moules avancent — on regarde le tapis.
+  if (vise) {
+    // Un anneau, pas une flaque : la première version peignait une ellipse
+    // pleine sous le gâteau, qui se lisait comme une tache de coulis et non
+    // comme une visée.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217,69,92,0.85)';
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, plan.tapisY - 3, largeur * 0.42, plan.tapisH * 0.34, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   dessinerGateau(
     ctx,
     piece.gateau,
     { x: cx - largeur / 2, y: plan.tapisY - plan.gateauH, largeur, hauteur: plan.gateauH },
-    { ombre: true, points: 64 },
+    { ombre: true, points: 64, motifs },
   );
 }
 
-/** La vitrine : le dernier gâteau servi, sa note, et ce que le client en dit. */
-function dessinerVitrine(ctx: CanvasRenderingContext2D, plan: Plan, vitrine: EtatVitrine): void {
+/**
+ * La vitrine : le dernier gâteau servi, la tête du client, et ce qu'il en dit.
+ *
+ * C'est le seul endroit du jeu où l'on voit quelqu'un en entier, et le seul
+ * moment où cela compte : la note chiffrée dit *combien*, le visage dit *quoi*,
+ * et c'est le visage qu'on retient.
+ *
+ * Elle a d'abord été un grand panneau au milieu de l'écran — et au neuvième
+ * service, avec trois moules sur le tapis, elle couvrait deux cartes de
+ * commande pendant deux secondes et demie. Une récompense qui coûte de
+ * l'information n'est pas une récompense. C'est donc un bandeau court, calé
+ * au-dessus de la bande des cartes : il ne mange que le mur.
+ */
+function dessinerVitrine(
+  ctx: CanvasRenderingContext2D,
+  plan: Plan,
+  vitrine: EtatVitrine,
+  motifs: boolean,
+): void {
   const { livraison, age } = vitrine;
-  const duree = 2.4;
+  const duree = 2.2;
   if (age > duree) return;
   const sortie = Math.max(0, (age - (duree - 0.4)) / 0.4);
-  const entree = Math.min(1, age / 0.22);
+  const entree = Math.min(1, age / 0.18);
 
-  const l = Math.min(plan.L * 0.56, 240);
-  const h = Math.min(plan.H * 0.62, 220);
+  const h = Math.min(100, Math.max(72, plan.carteY - 14));
+  const l = Math.min(plan.L - plan.marge * 2, 310);
   const x = (plan.L - l) / 2;
-  const y = plan.H * 0.1 - sortie * 28;
+  const y = 6 - sortie * 22;
 
   ctx.save();
   ctx.globalAlpha = entree * (1 - sortie);
-  ctx.shadowColor = 'rgba(74,33,48,0.25)';
-  ctx.shadowBlur = 22;
-  ctx.shadowOffsetY = 8;
+  ctx.shadowColor = 'rgba(74,33,48,0.28)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
   ctx.fillStyle = '#fffaf2';
-  cheminArrondi(ctx, x, y, l, h, 18);
+  cheminArrondi(ctx, x, y, l, h, 14);
   ctx.fill();
   ctx.restore();
 
   ctx.save();
   ctx.globalAlpha = entree * (1 - sortie);
+  ctx.beginPath();
+  cheminArrondi(ctx, x, y, l, h, 14);
+  ctx.clip();
 
-  const parfait = livraison.bulletin.parfait;
-  ctx.fillStyle = parfait ? MAISON.menthe : livraison.bulletin.fache ? MAISON.rouge : MAISON.or;
-  cheminArrondi(ctx, x, y, l, 26, 18);
-  ctx.fill();
+  const b = livraison.bulletin;
+  const bandeau = b.parfait ? MAISON.menthe : b.fache ? MAISON.rouge : MAISON.or;
+  ctx.fillStyle = bandeau;
+  ctx.fillRect(x, y, l, 20);
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 14px "Baloo 2", sans-serif';
-  ctx.fillText(
-    parfait ? 'Parfait !' : livraison.bulletin.fache ? 'Raté…' : 'Ça ira',
-    x + l / 2,
-    y + 13,
-  );
+  ctx.font = '700 12px "Baloo 2", sans-serif';
+  ctx.fillText(b.parfait ? 'Parfait !' : b.fache ? 'Raté…' : 'Ça ira', x + l / 2, y + 10);
 
+  // Le client à gauche, le gâteau au milieu, la note à droite : c'est l'ordre
+  // dans lequel on regarde.
+  const corps = y + 20;
+  const rTete = Math.min(19, (h - 30) * 0.32);
+  dessinerVisage(ctx, livraison.piece.commande.client.graine, x + rTete + 12, corps + rTete + 6, {
+    rayon: rTete,
+    humeur: humeurDeLaNote(b.etoiles, b.parfait),
+  });
+  ctx.fillStyle = MAISON.encre;
+  ctx.font = '700 10px "Baloo 2", sans-serif';
+  ctx.fillText(livraison.piece.commande.client.nom, x + rTete + 12, y + h - 9);
+
+  const largeurGateau = Math.min(96, l * 0.34);
   dessinerGateau(
     ctx,
     livraison.piece.gateau,
-    { x: x + 8, y: y + 30, largeur: l - 16, hauteur: h - 68 },
-    { assiette: true, ombre: true, points: 84 },
+    { x: x + rTete * 2 + 20, y: corps + 2, largeur: largeurGateau, hauteur: h - 26 },
+    { assiette: true, points: 64, motifs },
   );
 
-  // Les étoiles, du plein au vide.
-  const etoiles = livraison.bulletin.etoiles;
-  const taille = 13;
-  const total = 5;
-  const depart = x + l / 2 - ((total - 1) * (taille + 6)) / 2;
-  for (let i = 0; i < total; i += 1) {
-    ctx.fillStyle = i < etoiles ? MAISON.or : 'rgba(74,33,48,0.16)';
-    etoile(ctx, depart + i * (taille + 6), y + h - 22, taille * 0.6);
+  // La note et la repartie, à droite.
+  const droite = x + rTete * 2 + 24 + largeurGateau;
+  const largeurDroite = x + l - droite - 10;
+  const taille = 11;
+  const depart = droite + largeurDroite / 2 - ((5 - 1) * (taille + 3)) / 2;
+  for (let i = 0; i < 5; i += 1) {
+    ctx.fillStyle = i < b.etoiles ? MAISON.or : 'rgba(74,33,48,0.16)';
+    etoile(ctx, depart + i * (taille + 3), corps + 18, taille * 0.5);
   }
+  ctx.fillStyle = 'rgba(74,33,48,0.72)';
+  ctx.font = 'italic 500 10px "Nunito", sans-serif';
+  const phrase = repartie(livraison.piece.commande.client, b.etoiles, livraison.piece.id);
+  const mots = phrase.split(' ');
+  const lignes: string[] = [];
+  let ligne = '';
+  for (const mot of mots) {
+    const essai = ligne ? `${ligne} ${mot}` : mot;
+    if (ctx.measureText(essai).width > largeurDroite && ligne) {
+      lignes.push(ligne);
+      ligne = mot;
+    } else {
+      ligne = essai;
+    }
+  }
+  if (ligne) lignes.push(ligne);
+  lignes.slice(0, 3).forEach((texte, i) => {
+    ctx.fillText(texte, droite + largeurDroite / 2, corps + 38 + i * 12);
+  });
+
   ctx.restore();
 }
 
@@ -623,37 +744,106 @@ export function dessinerScene(
 ): void {
   const plan = planifier(largeur, hauteur);
   ctx.clearRect(0, 0, largeur, hauteur);
+
+  // La secousse déplace tout sauf la vitrine : un panneau qui tremble se lit
+  // mal, et c'est précisément le moment où l'on veut lire.
+  const tremblement = scene.secousse.decalage(scene.calme);
+  ctx.save();
+  ctx.translate(tremblement.x, tremblement.y);
+
   dessinerDecor(ctx, plan);
   dessinerFile(ctx, plan, scene.chaine);
   dessinerEntree(ctx, plan, scene.chaine);
   dessinerTapis(ctx, plan, scene.temps, scene.calme);
-  dessinerPlaques(ctx, plan, scene.chaine, scene.posteActif);
+  dessinerPlaques(ctx, plan, scene.chaine, scene.posteActif, scene.posteMontre);
 
   // Du fond vers l'avant : le moule le plus avancé passe devant les autres.
   const rangees = [...scene.chaine.pieces].sort((a, b) => a.x - b.x);
   for (const piece of rangees) {
-    dessinerCarte(ctx, plan, piece, carteVisible(scene.chaine, piece));
+    dessinerCarte(ctx, plan, piece, carteVisible(scene.chaine, piece), scene.motifs);
   }
   for (const piece of rangees) {
-    dessinerPiece(ctx, plan, piece);
+    dessinerPiece(ctx, plan, piece, scene.motifs, piece.id === scene.aJeter);
   }
 
+  scene.nuee.dessiner(ctx);
   dessinerEffets(ctx, plan, scene.effets);
-  if (scene.vitrine) dessinerVitrine(ctx, plan, scene.vitrine);
+  ctx.restore();
+
+  if (scene.vitrine) dessinerVitrine(ctx, plan, scene.vitrine, scene.motifs);
 }
 
-/** L'aperçu d'un gâteau seul, pour l'atelier : même code, cadre différent. */
+/**
+ * Où se trouve un poste à l'écran, pour y faire jaillir de la farine ou de la
+ * vapeur. Les particules doivent sortir de l'endroit où le geste a lieu, sinon
+ * elles décorent au lieu d'informer.
+ */
+export function pointDuPoste(
+  largeur: number,
+  hauteur: number,
+  position: number,
+): { x: number; y: number } {
+  const plan = planifier(largeur, hauteur);
+  return { x: xDe(plan, position), y: plan.tapisY - plan.gateauH * 0.45 };
+}
+
+/** Le point où un gâteau livré quitte le tapis. */
+export function pointDeSortie(largeur: number, hauteur: number): { x: number; y: number } {
+  return pointDuPoste(largeur, hauteur, 0.97);
+}
+
+/** Le seuil de la poubelle, exposé pour que l'écran sache quand allumer le bouton. */
+export { SEUIL_POUBELLE };
+
+/**
+ * Quel poste se trouve sous le doigt ?
+ *
+ * Les plaques du tapis sont des cibles comme les autres, et taper directement
+ * le poste dont on s'occupe est le geste naturel — l'onglet en bas est la
+ * solution de repli, pas l'inverse. La zone de touche est élargie vers le haut
+ * jusqu'au tapis pour atteindre les 44 px de la maison même quand la plaque
+ * est plus courte.
+ */
+export function posteAuPoint(
+  chaine: Chaine,
+  largeur: number,
+  hauteur: number,
+  px: number,
+  py: number,
+): string | null {
+  const plan = planifier(largeur, hauteur);
+  if (py < plan.tapisY - 6) return null;
+  const ouverts = REPERES.filter((r) => chaine.palier.postes.includes(r.poste));
+  for (let rang = 0; rang < ouverts.length; rang += 1) {
+    // Exactement la même répartition que le dessin : une cible qui n'est pas là
+    // où l'on voit la plaque est pire que pas de cible du tout.
+    const { x, l } = placeDeLaPlaque(plan, rang, ouverts.length);
+    if (px >= x - 2 && px <= x + l + 2) return ouverts[rang]?.poste ?? null;
+  }
+  return null;
+}
+
+/** La couleur d'un décor, pour les pastilles des pupitres. */
+export function couleurDecor(decor: keyof typeof DECOR_TEINTES): string {
+  return DECOR_TEINTES[decor];
+}
+
+/**
+ * L'aperçu d'un gâteau seul, pour l'atelier : même code, cadre différent.
+ *
+ * Tout est découpé dans le rectangle arrondi. Sans cela, le plan de travail
+ * ressort en carré sous un cadre arrondi, et l'aperçu a l'air de deux images
+ * superposées par erreur.
+ */
 export function dessinerApercu(
   ctx: CanvasRenderingContext2D,
   gateau: Gateau,
   largeur: number,
   hauteur: number,
+  motifs = false,
 ): void {
   ctx.clearRect(0, 0, largeur, hauteur);
 
-  // Tout est découpé dans le rectangle arrondi : sans cela, le plan de travail
-  // ressort en carré sous un cadre arrondi, et l'aperçu a l'air de deux images
-  // superposées par erreur.
   ctx.save();
   cheminArrondi(ctx, 0, 0, largeur, hauteur, 16);
   ctx.clip();
@@ -676,41 +866,7 @@ export function dessinerApercu(
     assiette: true,
     ombre: true,
     points: 110,
+    motifs,
   });
   ctx.restore();
-}
-
-/**
- * Quel poste se trouve sous le doigt ?
- *
- * Les plaques du tapis sont des cibles comme les autres, et taper directement
- * le poste dont on s'occupe est le geste naturel — l'onglet en bas est la
- * solution de repli, pas l'inverse. La zone de touche est élargie vers le haut
- * jusqu'au tapis pour atteindre les 44 px de la maison même quand la plaque
- * est plus courte.
- */
-export function posteAuPoint(
-  chaine: Chaine,
-  largeur: number,
-  hauteur: number,
-  px: number,
-  py: number,
-): string | null {
-  const plan = planifier(largeur, hauteur);
-  if (py < plan.tapisY - 6) return null;
-  const ouverts = new Set(chaine.palier.postes);
-  const l = plan.plaqueL;
-  for (const repere of REPERES) {
-    if (!ouverts.has(repere.poste)) continue;
-    // Exactement le même recadrage que le dessin : une cible qui n'est pas là
-    // où l'on voit la plaque est pire que pas de cible du tout.
-    const x = Math.max(2, Math.min(plan.L - l - 2, xDe(plan, repere.position) - l / 2));
-    if (px >= x - 2 && px <= x + l + 2) return repere.poste;
-  }
-  return null;
-}
-
-/** La couleur d'un décor, pour les pastilles des pupitres. */
-export function couleurDecor(decor: keyof typeof DECOR_TEINTES): string {
-  return DECOR_TEINTES[decor];
 }

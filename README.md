@@ -5,8 +5,13 @@
 [arcade.tombp.fr](https://arcade.tombp.fr)
 
 Un client commande un gâteau. Sa carte voyage **au-dessus du moule**, sur le
-tapis, et montre le gâteau voulu — dessiné, pas décrit. Vous avez la longueur du
-tapis pour que les deux se ressemblent.
+tapis, et montre le gâteau voulu — dessiné, pas décrit, avec la tête de celui
+qui l'attend. Vous avez la longueur du tapis pour que les deux se ressemblent.
+
+**Dix services**, chacun avec un nombre fini de clients et trois objectifs qui
+valent une, deux ou trois étoiles. Une étoile ouvre le suivant ; les deux autres
+se cherchent quand on veut, et chaque journée se rejoue. Douze étoiles ouvrent
+**la nuit blanche**, le mode sans fin où les dix paliers s'enchaînent.
 
 ---
 
@@ -69,13 +74,15 @@ laquelle ne multiplie que les parfaits.
 
 **Rien.** Pas une image, pas un son, pas une police extérieure.
 `npm run check:catalogue` le vérifie sur le paquet livré plutôt que de le
-promettre : 664 Kio au total, dont 560 de fichiers de police.
+promettre : 701 Kio au total, dont 560 de fichiers de police.
 
 | Ce qu'on voit | D'où ça vient |
 |---|---|
-| Les six moules | Six fonctions polaires dans [`formes.ts`](packages/engine/src/formes.ts) |
+| Les huit moules | Sept fonctions polaires dans [`formes.ts`](packages/engine/src/formes.ts), plus une lune construite comme un disque moins un autre |
+| Les visages des clients | Six décisions tirées d'un entier — teint, coiffure, couleur, yeux, accessoire, vêtement : dix mille têtes, dans [`visage.ts`](packages/client/src/rendu/visage.ts) |
+| La farine, la vapeur, les étincelles | Quelques centaines de points sans collision, dans [`particules.ts`](packages/client/src/rendu/particules.ts) |
 | Le volume des étages | Une extrusion vers le bas construite sur les seules arêtes dont la normale descend — ce qui donne une tranche correcte à une étoile sans qu'on ait à savoir qu'elle est concave |
-| Les visages, les décors, la vitrine | Du canvas 2D, dans [`rendu/`](packages/client/src/rendu) |
+| Les décors et la vitrine | Du canvas 2D, dans [`rendu/`](packages/client/src/rendu) |
 | Les bruitages | Du bruit blanc filtré et des oscillateurs, dans [`audio/bruitages.ts`](packages/client/src/audio/bruitages.ts) |
 | La musique | Seize mesures **écrites à la main** dans une notation degré/octave/durée, jouées par un synthétiseur écrit à la main : [`audio/musique.ts`](packages/client/src/audio/musique.ts) |
 | Les noms des recettes | Une grammaire française — genre de la forme, élision, accord du participe, énumération — dans [`nom.ts`](packages/engine/src/nom.ts) |
@@ -86,12 +93,16 @@ différence est celle qui sépare un pianiste d'un tirage au sort.
 
 ## Un gâteau tient en huit caractères
 
-Trente-deux bits, exactement : trois pour la forme, deux pour le nombre
-d'étages, trois par étage, trois pour la garniture, deux pour la cuisson, trois
-pour le glaçage, deux pour la finition, huit pour les décors. Codés en base 32
-sans I, L, O ni U — les trois premiers se confondent avec 1 et 0 quand on
-recopie, le dernier fabrique des gros mots par accident — plus un signe de
-contrôle.
+Trente-trois bits, exactement, sur les trente-cinq que sept signes en base 32
+portent : trois pour la forme, deux pour le nombre d'étages, trois par étage,
+trois pour la garniture, deux pour la cuisson, quatre pour le glaçage, deux pour
+la finition, huit pour les décors. L'alphabet est celui de Crockford, sans I, L,
+O ni U — les trois premiers se confondent avec 1 et 0 quand on recopie, le
+dernier fabrique des gros mots par accident — plus un signe de contrôle.
+
+Il reste **deux bits libres**, et un test l'affirme : le jour où la marge tombe à
+zéro, il échouera avant que quelqu'un n'ait rogné un champ pour faire tenir un
+catalogue de plus, ce qui invaliderait tous les codes déjà partagés.
 
 D'où l'**atelier** : on y compose un gâteau sans chrono, on copie son lien, on
 l'envoie. Celui qui l'ouvre a quatre-vingt-dix secondes pour en produire le plus
@@ -107,8 +118,9 @@ npm install
 npm run dev          # http://localhost:5183
 ```
 
-Au clavier : les chiffres agissent sur le pupitre ouvert, l'espace défourne, les
-flèches changent de pupitre, Échap met en pause. Au doigt, le pupitre suit tout
+Au clavier : les chiffres agissent sur le pupitre ouvert, l'espace défourne, le
+retour arrière jette le gâteau visé, les flèches changent de pupitre, Échap met
+en pause. Au doigt, le pupitre suit tout
 seul le moule qui a le plus besoin de vous ; taper une plaque sous le tapis, ou
 un onglet, force l'affichage pour quelques secondes.
 
@@ -125,7 +137,7 @@ Enchaîne, dans cet ordre :
 | `typecheck` | TypeScript strict, `noUncheckedIndexedAccess` compris |
 | `check:purete` | Le moteur ne connaît ni `window`, ni `Math.random`, ni `Date.now` — le hasard se sème, le temps entre par `dt` |
 | `check:cibles` | Toutes les familles de cibles tactiles font 44 px ou plus, sans exemption pour les commandes « mineures » |
-| `test` | 265 tests, moteur et client |
+| `test` | 314 tests, moteur et client |
 | `build` | Le paquet |
 | `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure, et le lien de retour vers le hub bien présent |
 

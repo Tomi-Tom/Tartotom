@@ -15,6 +15,7 @@ import type { Chaine, Decor, Finition, Forme, Garniture, Glacage, Parfum, Poste 
 import {
   DECORS,
   DECOR_COURT,
+  MOTIF_PARFUM,
   DECOR_TEINTES,
   ETAGES_MAX,
   FINITIONS,
@@ -47,6 +48,10 @@ interface Props {
   /** Vrai quand l'écran est assez large pour les montrer tous. */
   tout: boolean;
   actions: ActionsPupitre;
+  /** Écrire le signe du parfum dans la pastille, en plus de sa couleur. */
+  motifs: boolean;
+  /** Écrire le nom sous chaque pastille. */
+  libelles: boolean;
 }
 
 /**
@@ -60,6 +65,14 @@ function presse(chaine: Chaine, poste: Poste): boolean {
   return repereDe(poste).genre === 'action' && utile(chaine, poste);
 }
 
+/**
+ * Un bouton de pupitre.
+ *
+ * Le libellé n'est jamais supprimé quand on le masque : il part dans
+ * `aria-label`. Replier n'est pas supprimer — c'est la troisième loi de
+ * `docs/mobile.md` de la collection, et elle vaut aussi pour un lecteur
+ * d'écran.
+ */
 function Choix({
   actif,
   couleur,
@@ -67,6 +80,8 @@ function Choix({
   onClick,
   desactive,
   icone,
+  motif,
+  libelles = true,
 }: {
   actif?: boolean;
   couleur?: string;
@@ -74,12 +89,15 @@ function Choix({
   onClick: () => void;
   desactive?: boolean;
   icone?: React.ReactNode;
+  motif?: string;
+  libelles?: boolean;
 }) {
   return (
     <button
       type="button"
-      className="choix"
+      className={`choix${libelles ? '' : ' choix--muet'}`}
       aria-pressed={actif ?? false}
+      aria-label={libelles ? undefined : libelle}
       disabled={desactive ?? false}
       onClick={onClick}
     >
@@ -88,15 +106,28 @@ function Choix({
         style={{ background: couleur ?? 'rgba(74,33,48,0.1)' }}
         aria-hidden="true"
       >
-        {icone}
+        {icone ?? (motif ? <span className="choix-motif">{motif}</span> : null)}
       </span>
-      <span>{libelle}</span>
+      {libelles && <span>{libelle}</span>}
     </button>
   );
 }
 
-function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste; actions: ActionsPupitre }) {
+function CorpsPupitre({
+  chaine,
+  poste,
+  actions,
+  motifs,
+  libelles,
+}: {
+  chaine: Chaine;
+  poste: Poste;
+  actions: ActionsPupitre;
+  motifs: boolean;
+  libelles: boolean;
+}) {
   const p = chaine.palier;
+  const signe = (parfum: Parfum) => (motifs ? MOTIF_PARFUM[parfum] : undefined);
 
   switch (poste) {
     case 'moule':
@@ -109,6 +140,7 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               couleur="#eef2f4"
               icone={<FormeIcone forme={forme} couleur="#3f484e" />}
               libelle={nomForme(forme)}
+              libelles={libelles}
               onClick={() => actions.reglerMoule(forme)}
             />
           ))}
@@ -124,6 +156,8 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               key={parfum}
               couleur={teintesDe(parfum).mie}
               libelle={nomParfum(parfum)}
+              motif={signe(parfum)}
+              libelles={libelles}
               desactive={!piece}
               onClick={() => actions.verser(parfum)}
             />
@@ -141,6 +175,7 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               actif={chaine.reglages.garniture === garniture}
               couleur={garniture === 'aucune' ? '#e9e2d6' : GARNITURE_TEINTES[garniture]}
               libelle={garniture === 'aucune' ? 'sans' : nomGarniture(garniture).replace(/^à la |^au /, '')}
+              libelles={libelles}
               onClick={() => actions.reglerGarniture(garniture)}
             />
           ))}
@@ -172,6 +207,8 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               actif={chaine.reglages.glacage === glacage}
               couleur={glacage === 'aucun' ? '#e9e2d6' : teintesDe(glacage).glacage}
               libelle={glacage === 'aucun' ? 'sans' : nomParfum(glacage)}
+              motif={glacage === 'aucun' ? undefined : signe(glacage)}
+              libelles={libelles}
               onClick={() => actions.reglerGlacage(glacage)}
             />
           ))}
@@ -188,6 +225,7 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               couleur="#ffe3ee"
               icone={<IconeFinition finition={finition} />}
               libelle={nomFinition(finition)}
+              libelles={libelles}
               onClick={() => actions.reglerFinition(finition)}
             />
           ))}
@@ -206,6 +244,7 @@ function CorpsPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste
               couleur={DECOR_TEINTES[decor]}
               libelle={DECOR_COURT[decor]}
               desactive={!piece}
+              libelles={libelles}
               onClick={() => actions.decorer(decor)}
             />
           ))}
@@ -266,7 +305,19 @@ function etatDuPoste(chaine: Chaine, poste: Poste): string {
   }
 }
 
-function UnPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste; actions: ActionsPupitre }) {
+function UnPupitre({
+  chaine,
+  poste,
+  actions,
+  motifs,
+  libelles,
+}: {
+  chaine: Chaine;
+  poste: Poste;
+  actions: ActionsPupitre;
+  motifs: boolean;
+  libelles: boolean;
+}) {
   const repere = repereDe(poste);
   return (
     <div className="pupitre">
@@ -274,19 +325,19 @@ function UnPupitre({ chaine, poste, actions }: { chaine: Chaine; poste: Poste; a
         <h3>{repere.titre}</h3>
         <span className="pupitre-etat">{etatDuPoste(chaine, poste)}</span>
       </div>
-      <CorpsPupitre chaine={chaine} poste={poste} actions={actions} />
+      <CorpsPupitre chaine={chaine} poste={poste} actions={actions} motifs={motifs} libelles={libelles} />
     </div>
   );
 }
 
-export function Pupitres({ chaine, poste, choisirPoste, tout, actions }: Props) {
+export function Pupitres({ chaine, poste, choisirPoste, tout, actions, motifs, libelles }: Props) {
   const ouverts = chaine.palier.postes;
 
   if (tout) {
     return (
       <div className="pupitres pupitres--tout">
         {ouverts.map((p) => (
-          <UnPupitre key={p} chaine={chaine} poste={p} actions={actions} />
+          <UnPupitre key={p} chaine={chaine} poste={p} actions={actions} motifs={motifs} libelles={libelles} />
         ))}
       </div>
     );
@@ -312,7 +363,7 @@ export function Pupitres({ chaine, poste, choisirPoste, tout, actions }: Props) 
           );
         })}
       </div>
-      <UnPupitre chaine={chaine} poste={poste} actions={actions} />
+      <UnPupitre chaine={chaine} poste={poste} actions={actions} motifs={motifs} libelles={libelles} />
       <p className="pour-lecteur" aria-live="polite">
         {repereDe(poste).aide}
       </p>

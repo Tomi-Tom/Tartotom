@@ -55,6 +55,25 @@ const GLACAGES_COURTS: readonly Glacage[] = ['aucun', 'vanille', 'chocolat', 'fr
 const TROIS_DECORS: readonly Decor[] = ['vermicelles', 'pepites', 'cerise'];
 const CINQ_DECORS: readonly Decor[] = ['vermicelles', 'pepites', 'cerise', 'noisettes', 'perles'];
 
+/**
+ * Les six moules et les six parfums d'origine.
+ *
+ * Quand le catalogue est passé à huit de chaque, ouvrir d'un coup les huit au
+ * cinquième palier aurait fait un saut de deux nouveautés simultanées, ce qui
+ * est exactement ce que la progression s'interdit. Les six d'abord, les deux
+ * derniers au septième — le losange et la lune arrivent donc avec le troisième
+ * étage, et l'abricot et la framboise avec eux.
+ */
+const SIX_FORMES: readonly Forme[] = ['rond', 'carre', 'coeur', 'etoile', 'fleur', 'trefle'];
+const SIX_PARFUMS: readonly Parfum[] = [
+  'vanille',
+  'chocolat',
+  'fraise',
+  'pistache',
+  'citron',
+  'myrtille',
+];
+
 /** Le socle : tout fermé, tout au plus simple. Chaque palier n'écrit que ce qu'il change. */
 const SOCLE: Omit<Palier, 'numero' | 'titre' | 'devise'> = {
   postes: ['moule', 'pate', 'four'],
@@ -123,8 +142,8 @@ export const PALIERS: readonly Palier[] = [
     titre: 'Chef de partie',
     devise: 'La finition ouvre : lisse, en vagues ou en gouttes.',
     postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition'],
-    formes: FORMES,
-    parfums: PARFUMS,
+    formes: SIX_FORMES,
+    parfums: SIX_PARFUMS,
     garnitures: GARNITURES,
     glacages: GLACAGES,
     finitions: FINITIONS,
@@ -138,8 +157,8 @@ export const PALIERS: readonly Palier[] = [
     titre: 'Second',
     devise: 'Le décor ouvre. Un seul à la fois, pour l’instant.',
     postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: FORMES,
-    parfums: PARFUMS,
+    formes: SIX_FORMES,
+    parfums: SIX_PARFUMS,
     garnitures: GARNITURES,
     glacages: GLACAGES,
     finitions: FINITIONS,
@@ -153,7 +172,7 @@ export const PALIERS: readonly Palier[] = [
     ...SOCLE,
     numero: 7,
     titre: 'Chef',
-    devise: 'Trois étages, deux décors, et un deuxième moule sur le tapis.',
+    devise: 'Le losange, la lune, l’abricot et la framboise. Trois étages, et un deuxième moule.',
     postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
     formes: FORMES,
     parfums: PARFUMS,

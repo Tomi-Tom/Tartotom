@@ -6,23 +6,29 @@
  * transporte pas une image du gâteau, on transporte sa définition — et l'autre
  * bout la redessine.
  *
- * Le codage tient exactement dans trente-deux bits, découpés ainsi, du poids
- * fort au poids faible :
+ * Sept signes en base 32 portent **trente-cinq** bits ; le codage en occupe
+ * trente-trois, découpés ainsi, du poids fort au poids faible :
  *
- *     forme     3 bits   (6 valeurs)
+ *     forme     3 bits   (8 valeurs)
  *     étages    2 bits   (0 à 3)
  *     couche 1  3 bits   parfum, 0 si l'étage n'existe pas
  *     couche 2  3 bits
  *     couche 3  3 bits
  *     garniture 3 bits   (5 valeurs)
  *     cuisson   2 bits   (4 valeurs)
- *     glaçage   3 bits   (7 valeurs, dont « aucun »)
+ *     glaçage   4 bits   (9 valeurs, dont « aucun »)
  *     finition  2 bits   (3 valeurs)
  *     décors    8 bits   un bit par décor du catalogue
  *
+ * Le glaçage a pris un bit de plus le jour où le catalogue est passé à huit
+ * parfums : « aucun » et huit teintes font neuf valeurs, et neuf ne rentre pas
+ * dans trois bits. Les deux bits qui restent libres sont la marge pour la
+ * prochaine fois — mais **il n'y en a que deux**, et le jour où ils manqueront,
+ * il faudra un huitième signe, pas un rognage.
+ *
  * Ajouter une valeur à un catalogue reste possible tant qu'elle rentre dans son
- * champ ; `check:catalogue` refuse la construction sinon, parce qu'un
- * dépassement silencieux rendrait tous les codes déjà partagés faux.
+ * champ ; un test refuse la construction sinon, parce qu'un dépassement
+ * silencieux rendrait faux tous les codes déjà partagés.
  */
 
 import type { Cuisson, Decor, Finition, Forme, Garniture, Gateau, Glacage, Parfum } from './gateau';
@@ -37,7 +43,7 @@ export const CHAMPS = [
   { nom: 'couche3', bits: 3, valeurs: PARFUMS.length },
   { nom: 'garniture', bits: 3, valeurs: GARNITURES.length },
   { nom: 'cuisson', bits: 2, valeurs: CUISSONS.length },
-  { nom: 'glacage', bits: 3, valeurs: GLACAGES.length },
+  { nom: 'glacage', bits: 4, valeurs: GLACAGES.length },
   { nom: 'finition', bits: 2, valeurs: FINITIONS.length },
   { nom: 'decors', bits: 8, valeurs: 2 ** DECORS.length },
 ] as const;
@@ -57,7 +63,11 @@ function indexOuZero<T>(catalogue: readonly T[], valeur: T): number {
   return i < 0 ? 0 : i;
 }
 
-/** Le nombre de 32 bits qui décrit ce gâteau. */
+/** Combien de signes en base 32 le codage occupe, et combien de bits ils portent. */
+export const SIGNES = 7;
+export const BITS_DISPONIBLES = SIGNES * 5;
+
+/** Le nombre qui décrit ce gâteau. */
 export function empaqueter(gateau: Gateau): number {
   const g = canoniser(gateau);
   const couches = [0, 1, 2].map((i) =>
@@ -135,7 +145,7 @@ function controle(sept: string): string {
 export function coder(gateau: Gateau): string {
   let n = empaqueter(gateau);
   let sept = '';
-  for (let i = 0; i < 7; i += 1) {
+  for (let i = 0; i < SIGNES; i += 1) {
     sept = (ALPHABET[n % 32] as string) + sept;
     n = Math.floor(n / 32);
   }
@@ -155,10 +165,10 @@ export function decoder(code: string): Gateau | null {
     .split('')
     .map((c) => INDULGENCE[c] ?? c)
     .join('');
-  if (propre.length !== 8) return null;
-  const sept = propre.slice(0, 7);
+  if (propre.length !== SIGNES + 1) return null;
+  const sept = propre.slice(0, SIGNES);
   if ([...sept].some((c) => ALPHABET.indexOf(c) < 0)) return null;
-  if (propre[7] !== controle(sept)) return null;
+  if (propre[SIGNES] !== controle(sept)) return null;
 
   let n = 0;
   for (const c of sept) n = n * 32 + ALPHABET.indexOf(c);

@@ -23,6 +23,7 @@ import {
   GARNITURES,
   GARNITURE_TEINTES,
   GLACAGES,
+  MOTIF_PARFUM,
   PARFUMS,
   RECETTES,
   canoniser,
@@ -38,6 +39,7 @@ import {
 } from '@tartopom/engine';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
+import type { ReglagesJoueur } from '../stockage';
 import { ajuster } from '../rendu/echelle';
 import { dessinerApercu } from '../rendu/scene';
 import { FormeIcone } from './FormeIcone';
@@ -45,6 +47,7 @@ import { LienHub } from './LienHub';
 
 interface Props {
   depart?: Gateau;
+  reglages: ReglagesJoueur;
   aller: (ecran: Ecran) => void;
 }
 
@@ -81,24 +84,26 @@ function Choix({
   libelle,
   onClick,
   icone,
+  motif,
 }: {
   actif: boolean;
   couleur: string;
   libelle: string;
   onClick: () => void;
   icone?: React.ReactNode;
+  motif?: string;
 }) {
   return (
     <button type="button" className="choix" aria-pressed={actif} onClick={onClick}>
       <span className="choix-pastille" style={{ background: couleur }} aria-hidden="true">
-        {icone}
+        {icone ?? (motif ? <span className="choix-motif">{motif}</span> : null)}
       </span>
       <span>{libelle}</span>
     </button>
   );
 }
 
-export function Atelier({ depart, aller }: Props) {
+export function Atelier({ depart, reglages, aller }: Props) {
   const [gateau, setGateau] = useState<Gateau>(() => canoniser(depart ?? NEUF));
   const [saisie, setSaisie] = useState('');
   const [copie, setCopie] = useState(false);
@@ -116,14 +121,14 @@ export function Atelier({ depart, aller }: Props) {
     if (!ctx) return;
     const peindre = () => {
       const dim = ajuster(canvas, ctx, conteneur.clientWidth, conteneur.clientHeight);
-      dessinerApercu(ctx, gateau, dim.largeur, dim.hauteur);
+      dessinerApercu(ctx, gateau, dim.largeur, dim.hauteur, reglages.motifs);
     };
     peindre();
     if (typeof ResizeObserver === 'undefined') return;
     const observateur = new ResizeObserver(peindre);
     observateur.observe(conteneur);
     return () => observateur.disconnect();
-  }, [gateau]);
+  }, [gateau, reglages.motifs]);
 
   useEffect(() => {
     if (!copie) return;
@@ -185,7 +190,7 @@ export function Atelier({ depart, aller }: Props) {
               <button
                 type="button"
                 className="bouton bouton--rose"
-                onClick={() => aller({ nom: 'jeu', mode: 'defi', cible: gateau })}
+                onClick={() => aller({ nom: 'defi', cible: gateau })}
               >
                 Relever le défi
               </button>
@@ -277,6 +282,7 @@ export function Atelier({ depart, aller }: Props) {
                       actif={parfum === p}
                       couleur={teintesDe(p).mie}
                       libelle={nomParfum(p)}
+                      motif={reglages.motifs ? MOTIF_PARFUM[p] : undefined}
                       onClick={() => changerEtage(rang, p)}
                     />
                   ))}
@@ -309,6 +315,7 @@ export function Atelier({ depart, aller }: Props) {
                   actif={gateau.glacage === glacage}
                   couleur={glacage === 'aucun' ? '#e9e2d6' : teintesDe(glacage).glacage}
                   libelle={glacage === 'aucun' ? 'sans' : nomParfum(glacage)}
+                  motif={glacage === 'aucun' || !reglages.motifs ? undefined : MOTIF_PARFUM[glacage]}
                   onClick={() => modifier({ glacage })}
                 />
               ))}

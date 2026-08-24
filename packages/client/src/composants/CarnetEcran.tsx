@@ -15,17 +15,19 @@ import { useMemo, useState } from 'react';
 import type { Carnet } from '@tartopom/engine';
 import { RECETTES, badges, decoder, nommer, petitNom } from '@tartopom/engine';
 import type { Ecran } from '../ecrans';
+import type { ReglagesJoueur } from '../stockage';
 import { LienHub } from './LienHub';
 import { VignetteGateau } from './VignetteGateau';
 
 interface Props {
   carnet: Carnet;
+  reglages: ReglagesJoueur;
   aller: (ecran: Ecran) => void;
 }
 
 type Onglet = 'recettes' | 'maison' | 'badges';
 
-export function CarnetEcran({ carnet, aller }: Props) {
+export function CarnetEcran({ carnet, reglages, aller }: Props) {
   const [onglet, setOnglet] = useState<Onglet>('recettes');
 
   const fiches = useMemo(
@@ -95,7 +97,7 @@ export function CarnetEcran({ carnet, aller }: Props) {
                 {fiches.map(({ code, gateau }) => (
                   <div key={code} className="fiche" title={nommer(gateau)}>
                     <div className="dessin">
-                      <VignetteGateau gateau={gateau} points={52} />
+                      <VignetteGateau gateau={gateau} points={52} motifs={reglages.motifs} />
                     </div>
                     <span className="nom">{petitNom(gateau)}</span>
                     <span className="code">{code}</span>
@@ -122,7 +124,7 @@ export function CarnetEcran({ carnet, aller }: Props) {
                 <div key={recette.cle} className="fiche" style={{ opacity: faite ? 1 : 0.62 }}>
                   <div className="dessin">
                     {faite ? (
-                      <VignetteGateau gateau={recette.gateau} points={56} />
+                      <VignetteGateau gateau={recette.gateau} points={56} motifs={reglages.motifs} />
                     ) : (
                       <div className="fiche--vide" aria-hidden="true">
                         ?

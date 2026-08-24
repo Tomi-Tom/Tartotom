@@ -69,40 +69,107 @@ function rayonTrefle(angle: number): number {
 }
 
 /**
+ * Le losange : la même famille que le carré adouci, avec un exposant sous 2.
+ * À 1,3 les côtés restent légèrement bombés — un losange à côtés parfaitement
+ * droits a des pointes si fines qu'elles disparaissent en vignette.
+ */
+function rayonLosange(angle: number): number {
+  const c = Math.abs(Math.cos(angle));
+  const s = Math.abs(Math.sin(angle));
+  return 1 / Math.pow(Math.pow(c, 1.3) + Math.pow(s, 1.3), 1 / 1.3);
+}
+
+/**
+ * La lune : un disque moins un autre disque, et le seul contour du catalogue
+ * qui soit franchement concave.
+ *
+ * Elle n'est pas donnée par un rayon — une fonction polaire ne peut pas décrire
+ * un croissant, dont certains angles coupent le bord deux fois. On construit
+ * donc le tour à la main : l'arc extérieur là où il sort du disque intérieur,
+ * puis l'arc intérieur parcouru en sens inverse. Les deux jonctions tombent sur
+ * les pointes du croissant, et un test vérifie qu'elles se rejoignent.
+ *
+ * C'est aussi le meilleur cas d'épreuve pour `aretesDuBas` : sur un croissant,
+ * la silhouette basse est en deux morceaux séparés par le creux, et la règle de
+ * la normale les trouve tous les deux sans savoir ce qu'est un croissant.
+ */
+const LUNE = { decalage: 0.42, rayonInterieur: 0.78 };
+
+function pointsLune(n: number): Point[] {
+  const { decalage: d, rayonInterieur: r } = LUNE;
+
+  // Où l'arc extérieur entre dans le disque intérieur, et réciproquement.
+  const thetaCoupe = Math.acos((1 + d * d - r * r) / (2 * d));
+  const phiCoupe = Math.acos((r * r + d * d - 1) / (2 * r * d));
+
+  // Deux tiers des points pour l'arc extérieur, qui est le plus long. Les deux
+  // pointes appartiennent à cet arc ; l'arc intérieur ne prend donc que ce qui
+  // est strictement entre elles, sans quoi le contour porterait deux points
+  // doubles et l'extrusion y ferait une arête de largeur nulle.
+  const nExterieur = Math.max(4, Math.min(n - 3, Math.round((n * 2) / 3)));
+  const nInterieur = n - nExterieur;
+  const points: Point[] = [];
+
+  for (let i = 0; i < nExterieur; i += 1) {
+    const t = thetaCoupe + (i / (nExterieur - 1)) * (2 * Math.PI - 2 * thetaCoupe);
+    points.push({ x: Math.cos(t), y: Math.sin(t) });
+  }
+  for (let i = 1; i <= nInterieur; i += 1) {
+    const t = 2 * Math.PI - phiCoupe - (i / (nInterieur + 1)) * (2 * Math.PI - 2 * phiCoupe);
+    points.push({ x: d + r * Math.cos(t), y: r * Math.sin(t) });
+  }
+  return points;
+}
+
+/**
  * Le contour d'une forme, en points, dans le sens trigonométrique.
  * Le premier point n'est pas répété à la fin : la fermeture est implicite.
  */
 export function contour(forme: Forme, points: number = POINTS_PAR_DEFAUT): Point[] {
   const n = Math.max(8, Math.floor(points));
-  const bruts: Point[] = [];
-  for (let i = 0; i < n; i += 1) {
-    const t = (i / n) * Math.PI * 2;
-    if (forme === 'coeur') {
-      bruts.push(pointCoeur(t));
-      continue;
+  const bruts: Point[] = forme === 'lune' ? pointsLune(n) : [];
+
+  if (forme !== 'lune') {
+    for (let i = 0; i < n; i += 1) {
+      const t = (i / n) * Math.PI * 2;
+      if (forme === 'coeur') {
+        bruts.push(pointCoeur(t));
+        continue;
+      }
+      const r =
+        forme === 'rond'
+          ? 1
+          : forme === 'carre'
+            ? rayonCarre(t)
+            : forme === 'etoile'
+              ? rayonEtoile(t)
+              : forme === 'fleur'
+                ? rayonFleur(t)
+                : forme === 'losange'
+                  ? rayonLosange(t)
+                  : rayonTrefle(t);
+      bruts.push({ x: Math.cos(t) * r, y: Math.sin(t) * r });
     }
-    const r =
-      forme === 'rond'
-        ? 1
-        : forme === 'carre'
-          ? rayonCarre(t)
-          : forme === 'etoile'
-            ? rayonEtoile(t)
-            : forme === 'fleur'
-              ? rayonFleur(t)
-              : rayonTrefle(t);
-    bruts.push({ x: Math.cos(t) * r, y: Math.sin(t) * r });
   }
 
-  // Ramené au disque unité, toujours. Deux contours débordent naturellement —
-  // le cœur, dont la courbe classique n'est pas normée, et le carré adouci, qui
-  // sort de 19 % dans ses coins. Les normaliser tous met les six moules à la
-  // même taille d'encombrement, ce qui est précisément ce qu'on veut d'un
+  // Recentré horizontalement d'abord. Les six premiers moules sont symétriques
+  // et n'y gagnent rien, mais la lune a toute sa matière du même côté : sans
+  // recentrage elle sortirait de son emplacement sur le tapis, et l'on aurait
+  // cherché le défaut dans le dessin plutôt que dans le contour.
+  const minX = bruts.reduce((m, p) => Math.min(m, p.x), Number.POSITIVE_INFINITY);
+  const maxX = bruts.reduce((m, p) => Math.max(m, p.x), Number.NEGATIVE_INFINITY);
+  const milieu = (minX + maxX) / 2;
+  const centres = milieu === 0 ? bruts : bruts.map((p) => ({ x: p.x - milieu, y: p.y }));
+
+  // Ramené au disque unité, toujours. Trois contours débordent naturellement —
+  // le cœur, dont la courbe classique n'est pas normée, le carré adouci, qui
+  // sort de 19 % dans ses coins, et le losange. Les normaliser tous met les huit
+  // moules au même encombrement, ce qui est précisément ce qu'on veut d'un
   // emplacement de tapis : un cœur et un rond y occupent la même place.
-  const plusLoin = bruts.reduce((max, p) => Math.max(max, Math.hypot(p.x, p.y)), 0);
-  if (plusLoin <= 0) return bruts;
+  const plusLoin = centres.reduce((max, p) => Math.max(max, Math.hypot(p.x, p.y)), 0);
+  if (plusLoin <= 0) return centres;
   const k = 1 / plusLoin;
-  return bruts.map((p) => ({ x: p.x * k, y: p.y * k }));
+  return centres.map((p) => ({ x: p.x * k, y: p.y * k }));
 }
 
 /**

@@ -97,7 +97,7 @@ parfaitement visibles et parfaitement invisables.
 reprend. Sans cette reprise, un joueur qui a ouvert les décors pour regarder
 perd son gâteau au four sans comprendre.
 
-## 9. Un gâteau tient en trente-deux bits
+## 9. Un gâteau tient en sept signes
 
 **Décidé.** Le codage est exact, pas approché, et `check:catalogue` refuse la
 construction si un catalogue dépasse son champ.
@@ -133,7 +133,103 @@ partie sans rien ajouter à la seule question du jeu — *le gâteau ressemble-t
 à la carte ?* — et transforme la progression en attente.
 
 **Un quatrième étage.** La vitrine ne sait plus le montrer en entier, et trois
-étages saturent déjà le codage à trente-deux bits.
+étages coûtent déjà neuf des trente-trois bits du codage.
 
 **Des visages de clients dessinés à la main.** Un prénom et une graine
 suffisent ; le reste se déduit. Voir `clientele.ts`.
+
+---
+
+## Ce que la deuxième passe a changé, et pourquoi
+
+La première version tenait la boucle mais pas le jeu. Elle avait une carrière
+sans fin, trois vies, un score — et rien d'autre. Ce qui manquait n'était pas
+du contenu, c'était une **raison de revenir**.
+
+### 11. Dix services, pas une partie sans fin
+
+**Décidé.** Chaque journée a un nombre fini de clients et trois objectifs qui
+valent une, deux ou trois étoiles.
+
+Une partie sans fin ne donne qu'un chiffre : on joue jusqu'à perdre, et le
+seul progrès possible est de perdre plus tard. Avec des services numérotés, on
+peut **rejouer le quatrième** parce qu'on veut ses trois étoiles, ce qui est un
+tout autre motif. Le mode sans fin existe toujours — c'est la nuit blanche —
+mais il est devenu ce qu'il aurait dû être dès le début : la récompense de
+douze étoiles, et non la totalité du jeu.
+
+**Les trois objectifs sont les mêmes partout**, et seuls les nombres bougent.
+Un joueur n'apprend pas dix barèmes : il apprend qu'il faut finir, réussir
+exactement, et ne fâcher personne — et il sait dès le premier service ce qu'on
+lui demandera au dixième.
+
+**Une étoile ouvre le suivant, pas trois.** Exiger la perfection pour avancer
+bloquerait quelqu'un au service 4 sur un objectif facultatif, et il ne verrait
+jamais les six autres.
+
+### 12. La poubelle
+
+**Décidé.** Passé le milieu du tapis, on peut jeter le gâteau visé : quarante
+points et une commande de plus, mais aucun client fâché.
+
+C'est la seule décision du jeu qui ne soit pas un geste d'adresse, et elle
+existe pour une raison précise : sans elle, l'objectif « personne ne repart
+fâché » n'est qu'une exigence de perfection, c'est-à-dire une exigence qu'on
+subit. Avec elle, c'est une stratégie qu'on choisit — et le troisième objectif
+devient le plus intéressant des trois.
+
+**Pas avant le milieu du tapis :** plus tôt, on ne sait pas encore si le gâteau
+est raté, et la poubelle deviendrait un bouton « recommencer » qu'on presserait
+dès qu'une molette a servi de travers.
+
+### 13. Les clients ont un visage
+
+**Décidé.** Le modèle portait une graine depuis le premier jour et personne ne
+la dessinait.
+
+Une commande n'était qu'un prénom, et l'on ne se souvenait pas de qui attendait
+quoi. Six décisions tirées de la graine — teint, coiffure, couleur, yeux,
+accessoire, vêtement — font dix mille têtes pour zéro octet livré. La bouche,
+elle, ne vient pas de la graine mais de l'**humeur** : c'est la seule partie du
+visage qui change entre la commande et la livraison, donc la seule qu'on
+regarde.
+
+### 14. On apprend en jouant, pas dans un menu
+
+**Décidé.** Quatre bulles, déclenchées par la situation, closes par le geste.
+
+La règle centrale du jeu est contre-intuitive, et personne ne la lit dans un
+écran d'aide. Elle s'explique au moment exact où elle se joue.
+
+**Une leçon non suivie n'est pas une leçon reçue :** si le moment passe sans
+que le geste soit fait, la bulle disparaît sans être marquée apprise, et
+reviendra. Laisser l'explication à l'écran après coup commenterait un poste que
+le moule a déjà quitté.
+
+### 15. Le jeu doit être jouable sans distinguer les couleurs
+
+**Décidé.** Un réglage écrit le signe de chaque parfum sur les pastilles **et
+sur les gâteaux**.
+
+Le jeu consiste à comparer des teintes — fraise contre framboise, pistache
+contre citron. Sans repère, il est injouable à une personne sur douze. Le point
+qui compte : le signe doit être des **deux** côtés de la comparaison, sur la
+carte de commande comme sur la vitrine. Un repère d'un seul côté ne sert à rien.
+
+### 16. Trois défauts trouvés en regardant l'écran, pas le code
+
+Ils valent d'être notés parce qu'aucun test ne les aurait vus :
+
+- **Le gâteau flottait.** `mesurer` centrait le dessin dans son cadre. Cela ne
+  se voyait pas tant que tous les gâteaux faisaient la même hauteur — puis un
+  moule vide, plus court, s'est mis à léviter au-dessus du tapis avec son ombre
+  restée en bas. Un gâteau se cale **en bas** de son cadre : il se pose sur
+  quelque chose.
+- **Les plaques se rognaient l'une l'autre.** Posées à l'aplomb de leur poste,
+  et les postes du tapis n'étant pas régulièrement espacés, « Finition »
+  recouvrait la fin de « Glaçage ». Elles sont maintenant réparties
+  régulièrement, avec un trait vers leur vraie position.
+- **La vitrine cachait les commandes.** Un grand panneau au milieu de l'écran
+  couvrait deux cartes pendant deux secondes et demie au neuvième service. Une
+  récompense qui coûte de l'information n'est pas une récompense : c'est
+  devenu un bandeau court, calé au-dessus de la bande des cartes.

@@ -27,6 +27,13 @@ export const PARFUM_TEINTES: Record<Parfum, Teintes> = {
   pistache: { mie: '#b3d189', croute: '#8fb464', glacage: '#c9e79c' },
   citron: { mie: '#f6dc72', croute: '#dfc043', glacage: '#ffec86' },
   myrtille: { mie: '#9b8bd6', croute: '#7869ba', glacage: '#b3a4ef' },
+  // Les deux derniers arrivés sont placés dans les trous de la roue : il n'y
+  // avait ni orange franc ni rouge saturé, et c'est ce qui les rend
+  // distinguables des six autres en vignette. La framboise reste volontairement
+  // proche de la fraise — la confusion est le jeu, et le réglage « motifs » la
+  // lève pour qui ne peut pas trancher à la couleur.
+  abricot: { mie: '#f0a45c', croute: '#d4813a', glacage: '#ffb977' },
+  framboise: { mie: '#d94a7a', croute: '#b53360', glacage: '#f36396' },
 };
 
 export const GARNITURE_TEINTES: Record<Garniture, string> = {

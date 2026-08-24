@@ -169,6 +169,34 @@ export function finir(): void {
   ]);
 }
 
+/** La poubelle : un couvercle de métal, sec et sans appel. */
+export function jeter(): void {
+  jouerSouffle({ quand: 0, duree: 0.22, volume: 0.14, de: 2400, vers: 380, q: 1.8 });
+  jouerNotes([
+    { hz: 320, quand: 0, duree: 0.14, volume: 0.1, forme: 'square' },
+    { hz: 196, quand: 0.05, duree: 0.22, volume: 0.09, forme: 'triangle' },
+  ]);
+}
+
+/**
+ * La fin d'un service réussi : une note par étoile, qui monte.
+ *
+ * Le nombre d'étoiles s'entend donc avant qu'on ne le voie, et c'est
+ * délibéré — trois notes, c'est déjà une petite victoire ; une seule, on sait
+ * qu'il faudra revenir.
+ */
+export function reussite(etoiles: number): void {
+  const echelle = [523, 659, 784, 1046];
+  const notes: Note[] = [];
+  for (let i = 0; i < Math.max(1, Math.min(3, etoiles)); i += 1) {
+    notes.push({ hz: echelle[i] as number, quand: i * 0.22, duree: 0.3, volume: 0.14 });
+  }
+  if (etoiles >= 3) {
+    notes.push({ hz: echelle[3] as number, quand: 0.66, duree: 0.6, volume: 0.16 });
+  }
+  jouerNotes(notes);
+}
+
 /** Le dernier quart d'heure du chrono : un tic par seconde. */
 export function tic(urgent: boolean): void {
   jouerNotes([

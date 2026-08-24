@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { semer } from './alea';
-import { CHAMPS, coder, codeValide, decoder, depaqueter, empaqueter } from './code';
+import { BITS_DISPONIBLES, CHAMPS, coder, codeValide, decoder, depaqueter, empaqueter } from './code';
 import { canoniser, memeGateau } from './gateau';
 import type { Gateau } from './gateau';
 import { PALIERS } from './paliers';
@@ -18,8 +18,13 @@ const exemple: Gateau = {
 };
 
 describe('CHAMPS', () => {
-  it('tient exactement dans trente-deux bits', () => {
-    expect(CHAMPS.reduce((total, c) => total + c.bits, 0)).toBe(32);
+  it('tient dans les trente-cinq bits que sept signes en base 32 portent', () => {
+    const bits = CHAMPS.reduce((total, c) => total + c.bits, 0);
+    expect(bits).toBeLessThanOrEqual(BITS_DISPONIBLES);
+    // La marge est volontairement affirmée : le jour où elle tombe à zéro, ce
+    // test échoue avant que quelqu'un n'ait rogné un champ pour faire tenir un
+    // catalogue de plus, ce qui invaliderait tous les codes déjà partagés.
+    expect(BITS_DISPONIBLES - bits).toBeGreaterThanOrEqual(1);
   });
 
   it('donne à chaque champ assez de bits pour son catalogue', () => {
@@ -30,11 +35,11 @@ describe('CHAMPS', () => {
 });
 
 describe('empaqueter / depaqueter', () => {
-  it('rend un entier non signé sur trente-deux bits', () => {
+  it('rend un entier non signé qui tient dans les signes disponibles', () => {
     const n = empaqueter(exemple);
     expect(Number.isInteger(n)).toBe(true);
     expect(n).toBeGreaterThanOrEqual(0);
-    expect(n).toBeLessThan(2 ** 32);
+    expect(n).toBeLessThan(2 ** BITS_DISPONIBLES);
   });
 
   it('fait l’aller-retour sans rien perdre', () => {

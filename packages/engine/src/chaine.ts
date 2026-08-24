@@ -63,6 +63,15 @@ export interface Chaine {
   graine: number;
   /** Combien de commandes ont déjà été tirées : c'est ce qui rejoue le hasard. */
   tirages: number;
+  /**
+   * Combien de commandes ce service comporte en tout, `null` pour un mode sans
+   * fin. Quand le compte y est, la file cesse de se remplir : le tapis se vide
+   * de lui-même, et la journée se termine sans qu'on ait à couper quoi que ce
+   * soit en plein milieu.
+   */
+  aServir: number | null;
+  /** Combien ont été émises. Une commande jetée en fait émettre une de plus. */
+  emises: number;
   /** La dernière commande tirée, pour ne pas la redemander tout de suite. */
   derniere?: Gateau;
   /**
@@ -103,6 +112,7 @@ function aleaPour(chaine: Chaine): ReturnType<typeof semer> {
 function remplirLaFile(chaine: Chaine): Chaine {
   let etat = chaine;
   while (etat.file.length < PREAVIS) {
+    if (etat.aServir !== null && etat.emises >= etat.aServir) break;
     const commande = etat.impose
       ? {
           id: etat.prochainId,
@@ -116,13 +126,19 @@ function remplirLaFile(chaine: Chaine): Chaine {
       file: [...etat.file, commande],
       prochainId: etat.prochainId + 1,
       tirages: etat.tirages + 1,
+      emises: etat.emises + 1,
       derniere: commande.gateau,
     };
   }
   return etat;
 }
 
-export function nouvelleChaine(numeroPalier: number, graine: number, impose?: Gateau): Chaine {
+export function nouvelleChaine(
+  numeroPalier: number,
+  graine: number,
+  impose?: Gateau,
+  aServir?: number,
+): Chaine {
   const p = palier(numeroPalier);
   const depart: Chaine = {
     ...(impose ? { impose: canoniser(impose) } : {}),
@@ -139,6 +155,8 @@ export function nouvelleChaine(numeroPalier: number, graine: number, impose?: Ga
     prochainId: 1,
     graine: graine >>> 0,
     tirages: 0,
+    aServir: aServir ?? null,
+    emises: 0,
   };
   return remplirLaFile(depart);
 }
@@ -236,6 +254,61 @@ export function basculerDecor(chaine: Chaine, decor: Decor): Chaine {
     ? presents.filter((d) => d !== decor)
     : rangerDecors([...presents, decor]);
   return remplacer(chaine, piece, { ...piece.gateau, decors });
+}
+
+/**
+ * À partir d'où l'on peut jeter un gâteau.
+ *
+ * Pas avant le milieu du tapis : plus tôt, on ne sait pas encore s'il est raté,
+ * et la poubelle deviendrait un bouton « recommencer » qu'on presserait dès
+ * qu'une molette a servi de travers.
+ */
+export const SEUIL_POUBELLE = 0.46;
+
+/** Ce que jeter un gâteau coûte au score. */
+export const PRIX_POUBELLE = 40;
+
+/** Le gâteau que la poubelle prendrait : le plus avancé passé le milieu. */
+export function pieceAJeter(chaine: Chaine): Piece | undefined {
+  let trouvee: Piece | undefined;
+  for (const piece of chaine.pieces) {
+    if (piece.x < SEUIL_POUBELLE) continue;
+    if (!trouvee || piece.x > trouvee.x) trouvee = piece;
+  }
+  return trouvee;
+}
+
+/**
+ * Jeter le gâteau, et remettre la commande dans la file.
+ *
+ * C'est la seule décision du jeu qui ne soit pas un geste d'adresse : on sait
+ * qu'on a raté, on choisit de perdre des points et une commande plutôt qu'un
+ * client. Sans elle, l'objectif « personne ne repart fâché » ne serait qu'une
+ * exigence de perfection ; avec elle, c'est une stratégie.
+ *
+ * La commande n'est pas perdue : `emises` recule d'un cran, donc la file en
+ * tire une nouvelle. Un service se compte en **clients servis**, pas en moules
+ * entrés.
+ */
+export function jeterDuTapis(chaine: Chaine): { chaine: Chaine; jetee: Piece | undefined } {
+  const piece = pieceAJeter(chaine);
+  if (!piece) return { chaine, jetee: undefined };
+  const sansElle: Chaine = {
+    ...chaine,
+    pieces: chaine.pieces.filter((p) => p.id !== piece.id),
+    emises: Math.max(0, chaine.emises - 1),
+  };
+  return { chaine: remplirLaFile(sansElle), jetee: piece };
+}
+
+/** Le service est-il allé à son terme : plus rien à émettre, plus rien sur le tapis. */
+export function chaineVidee(chaine: Chaine): boolean {
+  return (
+    chaine.aServir !== null &&
+    chaine.emises >= chaine.aServir &&
+    chaine.pieces.length === 0 &&
+    chaine.file.length === 0
+  );
 }
 
 /** Un poste de réglage vient d'être franchi : le moule emporte la valeur affichée. */

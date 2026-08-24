@@ -10,11 +10,44 @@
  * et c'est celui du codage binaire. On ajoute à la fin, on ne réordonne pas.
  */
 
-export const FORMES = ['rond', 'carre', 'coeur', 'etoile', 'fleur', 'trefle'] as const;
+export const FORMES = ['rond', 'carre', 'coeur', 'etoile', 'fleur', 'trefle', 'losange', 'lune'] as const;
 export type Forme = (typeof FORMES)[number];
 
-export const PARFUMS = ['vanille', 'chocolat', 'fraise', 'pistache', 'citron', 'myrtille'] as const;
+export const PARFUMS = [
+  'vanille',
+  'chocolat',
+  'fraise',
+  'pistache',
+  'citron',
+  'myrtille',
+  'abricot',
+  'framboise',
+] as const;
 export type Parfum = (typeof PARFUMS)[number];
+
+/**
+ * Un signe par parfum, pour qui ne distingue pas les couleurs.
+ *
+ * Le jeu repose entièrement sur la comparaison de teintes — fraise contre
+ * framboise, pistache contre citron — ce qui le rend injouable à qui a une
+ * vision des couleurs différente. Le réglage « motifs » fait apparaître ces
+ * signes sur les pastilles des pupitres **et** sur le dessus des gâteaux, y
+ * compris ceux de la carte de commande : c'est la seule façon que les deux
+ * restent comparables.
+ *
+ * Ils sont choisis pour rester distincts à huit pixels, ce qui écarte tout ce
+ * qui a un intérieur (◇, ○ pleins ou creux se confondent).
+ */
+export const MOTIF_PARFUM: Record<Parfum, string> = {
+  vanille: '·',
+  chocolat: '▲',
+  fraise: '■',
+  pistache: '✚',
+  citron: '★',
+  myrtille: '●',
+  abricot: '◤',
+  framboise: '✕',
+};
 
 export const GARNITURES = ['aucune', 'confiture', 'creme', 'ganache', 'caramel'] as const;
 export type Garniture = (typeof GARNITURES)[number];

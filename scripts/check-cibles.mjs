@@ -33,6 +33,10 @@ const CIBLES = [
   '.choix',
   '.champ-code',
   '.code-partage code',
+  '.bouton-jeter',
+  '.bascule',
+  '.service-tete',
+  '.curseur',
 ];
 
 const source = readFileSync(CSS, 'utf8');

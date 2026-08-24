@@ -1,18 +1,26 @@
 /**
- * L'écran de fin.
+ * L'écran de fin de service.
  *
- * Il dit trois choses, et refuse d'en dire une quatrième : combien on a fait,
- * ce qu'on a gagné qu'on n'avait pas avant, et par où l'on repart. Le détail
- * gâteau par gâteau appartient au carnet ; l'entasser ici transformerait la fin
- * d'une partie en bilan comptable, et l'on veut relancer, pas lire.
+ * Trois objectifs, trois étoiles, et l'on repart. Le détail gâteau par gâteau
+ * appartient au carnet ; l'entasser ici transformerait la fin d'une journée en
+ * bilan comptable, alors qu'on veut relancer.
  *
- * Le lien vers l'arcade y figure, comme sur l'accueil : c'est la convention de
- * la collection, et c'est la seule sortie que le joueur cherche vraiment quand
- * il s'arrête.
+ * Les objectifs sont montrés **même quand ils sont ratés**, avec l'écart en
+ * chiffres : « 3 gâteaux parfaits — vous en avez fait 2 ». C'est ce qui donne
+ * envie de rejouer le même service, et c'est toute la différence entre un
+ * niveau et une partie perdue.
  */
 
-import type { Carnet, Partie } from '@tartopom/engine';
-import { badges, coder, moyenneEtoiles, nommer, palier } from '@tartopom/engine';
+import { useEffect, useState } from 'react';
+import type { Carnet, Objectif, Partie } from '@tartopom/engine';
+import {
+  DERNIER_SERVICE,
+  coder,
+  moyenneEtoiles,
+  nommer,
+  objectifsDe,
+  service,
+} from '@tartopom/engine';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
 import { LienHub } from './LienHub';
@@ -22,6 +30,8 @@ interface Props {
   partie: Partie;
   carnet: Carnet;
   copies: number;
+  /** Vrai quand ce service vient d'être ouvert par cette partie. */
+  suivantOuvert: boolean;
   onRejouer: () => void;
   onQuitter: () => void;
   aller: (ecran: Ecran) => void;
@@ -36,26 +46,105 @@ function Case({ valeur, etiquette }: { valeur: string; etiquette: string }) {
   );
 }
 
-export function Fin({ partie, carnet, copies, onRejouer, onQuitter, aller }: Props) {
-  const p = palier(partie.numeroPalier);
-  const acquis = badges(carnet).filter((b) => b.obtenu);
-  const dernier = acquis[acquis.length - 1];
+/**
+ * Les étoiles tombent une par une, à un quart de seconde d'écart.
+ *
+ * Ce n'est pas de la décoration : trois étoiles qui apparaissent d'un bloc se
+ * lisent comme une image, trois étoiles qui tombent se comptent. Et la
+ * troisième, quand elle arrive, arrive.
+ */
+function Etoiles({ combien, calme }: { combien: number; calme: boolean }) {
+  const [montrees, setMontrees] = useState(calme ? combien : 0);
+
+  useEffect(() => {
+    if (calme) {
+      setMontrees(combien);
+      return;
+    }
+    setMontrees(0);
+    const minuteurs = Array.from({ length: combien }, (_, i) =>
+      window.setTimeout(() => setMontrees(i + 1), 320 + i * 340),
+    );
+    return () => minuteurs.forEach(window.clearTimeout);
+  }, [combien, calme]);
+
+  return (
+    <div className="etoiles" aria-label={`${combien} étoile${combien > 1 ? 's' : ''} sur 3`}>
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className={`etoile${i < montrees ? ' etoile--acquise' : ''}`}
+          aria-hidden="true"
+        >
+          ★
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function LigneObjectif({ objectif }: { objectif: Objectif }) {
+  return (
+    <li className={`objectif${objectif.atteint ? ' objectif--atteint' : ''}`}>
+      <span className="objectif-marque" aria-hidden="true">
+        {objectif.atteint ? '✓' : '·'}
+      </span>
+      <span className="objectif-texte">
+        {objectif.texte}
+        {!objectif.atteint && objectif.avancement && (
+          <em>
+            {' '}
+            — {objectif.avancement.fait} sur {objectif.avancement.sur}
+          </em>
+        )}
+      </span>
+    </li>
+  );
+}
+
+export function Fin({ partie, carnet, copies, suivantOuvert, onRejouer, onQuitter, aller }: Props) {
+  const { objectifs, etoiles } = objectifsDe(partie);
+  const calme = false;
 
   const titre =
-    partie.mode === 'carriere'
-      ? partie.numeroPalier >= 10
-        ? 'Chef de la maison'
-        : `Fin de service — palier ${partie.numeroPalier}`
-      : partie.mode === 'service'
-        ? 'Le coup de feu est passé'
+    partie.mode === 'service'
+      ? partie.reussie
+        ? 'Service terminé'
+        : 'La journée s’arrête là'
+      : partie.mode === 'nuit'
+        ? 'La nuit blanche est finie'
         : 'Défi terminé';
+
+  const suivant =
+    partie.mode === 'service' && partie.numeroPalier < DERNIER_SERVICE
+      ? partie.numeroPalier + 1
+      : null;
 
   return (
     <div className="voile" role="dialog" aria-modal="true" aria-label="Fin de partie">
       <div className="panneau">
         <h2>{titre}</h2>
-        {partie.mode === 'carriere' && (
-          <p style={{ margin: '2px 0 0', opacity: 0.75 }}>{p.titre}</p>
+        {partie.service && (
+          <p style={{ margin: '2px 0 0', opacity: 0.75 }}>
+            Service {partie.service.numero} — {partie.service.titre}
+          </p>
+        )}
+
+        {partie.mode === 'service' && <Etoiles combien={etoiles} calme={calme} />}
+
+        {objectifs.length > 0 && (
+          <ul className="objectifs">
+            {objectifs.map((o) => (
+              <LigneObjectif key={o.cle} objectif={o} />
+            ))}
+          </ul>
+        )}
+
+        {!partie.reussie && partie.mode === 'service' && (
+          <p className="avertissement">
+            Trois clients sont repartis fâchés, et la boutique a fermé. Un gâteau qu’on sait raté se
+            jette : quarante points et une commande de plus, mais personne ne se fâche.
+          </p>
         )}
 
         <div className="tableau">
@@ -63,9 +152,15 @@ export function Fin({ partie, carnet, copies, onRejouer, onQuitter, aller }: Pro
           <Case valeur={String(partie.livrees)} etiquette="gâteaux livrés" />
           <Case valeur={String(partie.parfaits)} etiquette="parfaits" />
           <Case valeur={moyenneEtoiles(partie).toFixed(1)} etiquette="étoiles en moyenne" />
-          <Case valeur={String(partie.meilleureSerie)} etiquette="meilleure série" />
+          {partie.jetes > 0 && <Case valeur={String(partie.jetes)} etiquette="jetés" />}
           {partie.mode === 'defi' && <Case valeur={String(copies)} etiquette="copies exactes" />}
         </div>
+
+        {suivantOuvert && suivant && (
+          <p className="pastille pastille--menthe">
+            Service {suivant} ouvert : {service(suivant).titre}
+          </p>
+        )}
 
         {partie.mode === 'defi' && partie.cible && (
           <div className="carte" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -79,19 +174,13 @@ export function Fin({ partie, carnet, copies, onRejouer, onQuitter, aller }: Pro
                 type="button"
                 className="bouton bouton--fantome"
                 onClick={() => {
-                  void navigator.clipboard?.writeText(lienDeDefi(partie.cible as never));
+                  if (partie.cible) void navigator.clipboard?.writeText(lienDeDefi(partie.cible));
                 }}
               >
-                Copier le lien du défi ({coder(partie.cible)})
+                Copier le lien ({coder(partie.cible)})
               </button>
             </div>
           </div>
-        )}
-
-        {dernier && (
-          <p className="pastille pastille--menthe" style={{ marginTop: 10 }}>
-            Dernier badge : {dernier.nom}
-          </p>
         )}
 
         <p style={{ fontSize: '0.9rem', opacity: 0.8 }}>
@@ -101,12 +190,33 @@ export function Fin({ partie, carnet, copies, onRejouer, onQuitter, aller }: Pro
         </p>
 
         <div className="panneau-actions">
-          <button type="button" className="bouton bouton--rose" onClick={onRejouer}>
-            Rouvrir la boutique
-          </button>
-          <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'carnet' })}>
-            Le carnet
-          </button>
+          {suivant && suivantOuvert ? (
+            <button
+              type="button"
+              className="bouton bouton--rose"
+              onClick={() => aller({ nom: 'service', numero: suivant })}
+            >
+              Service suivant
+            </button>
+          ) : (
+            <button type="button" className="bouton bouton--rose" onClick={onRejouer}>
+              {partie.mode === 'service' ? 'Refaire ce service' : 'Rouvrir la boutique'}
+            </button>
+          )}
+          {suivant && suivantOuvert && (
+            <button type="button" className="bouton bouton--fantome" onClick={onRejouer}>
+              Refaire
+            </button>
+          )}
+          {partie.mode === 'service' && (
+            <button
+              type="button"
+              className="bouton bouton--fantome"
+              onClick={() => aller({ nom: 'services' })}
+            >
+              Les services
+            </button>
+          )}
           <button type="button" className="bouton bouton--fantome" onClick={onQuitter}>
             L’accueil
           </button>

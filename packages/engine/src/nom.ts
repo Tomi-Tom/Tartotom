@@ -29,6 +29,8 @@ const FORME_MOT: Record<Forme, MotForme> = {
   etoile: { nom: 'étoile', genre: 'f', article: 'L’' },
   fleur: { nom: 'fleur', genre: 'f', article: 'La' },
   trefle: { nom: 'trèfle', genre: 'm', article: 'Le' },
+  losange: { nom: 'losange', genre: 'm', article: 'Le' },
+  lune: { nom: 'lune', genre: 'f', article: 'La' },
 };
 
 const PARFUM_MOT: Record<Parfum, string> = {
@@ -38,6 +40,8 @@ const PARFUM_MOT: Record<Parfum, string> = {
   pistache: 'pistache',
   citron: 'citron',
   myrtille: 'myrtille',
+  abricot: 'abricot',
+  framboise: 'framboise',
 };
 
 /** Le complément qui suit le nom : « à la ganache », « au caramel ». */

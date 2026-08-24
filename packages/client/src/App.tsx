@@ -6,14 +6,15 @@
  * un défi se partage par un lien, et un rechargement en pleine partie ramène au
  * bon écran plutôt qu'à l'accueil.
  *
- * Le carnet et les réglages vivent ici, au-dessus des écrans, parce que trois
- * d'entre eux les lisent et deux les modifient. Chaque changement part
- * immédiatement dans le stockage : une partie interrompue par une fermeture
- * d'onglet ne doit rien coûter.
+ * Le carnet et les réglages vivent ici, au-dessus des écrans, parce que tous
+ * les lisent et que trois les modifient. Chaque changement part immédiatement
+ * dans le stockage : une partie interrompue par une fermeture d'onglet ne doit
+ * rien coûter.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import type { Carnet } from '@tartopom/engine';
+import { carnetVide, serviceJouable } from '@tartopom/engine';
 import type { Ecran } from './ecrans';
 import { depuisAdresse, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
@@ -21,6 +22,8 @@ import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
 import { Jeu } from './composants/Jeu';
 import { Regles } from './composants/Regles';
+import { Reglages } from './composants/Reglages';
+import { Services } from './composants/Services';
 import type { ReglagesJoueur } from './stockage';
 import {
   chargerCarnet,
@@ -65,27 +68,57 @@ export function App() {
     sauverReglages(suivant);
   }, []);
 
+  const effacerLeCarnet = useCallback(() => {
+    const neuf = carnetVide();
+    setCarnet(neuf);
+    sauverCarnet(neuf);
+  }, []);
+
+  // Un service fermé n'est pas jouable par son adresse non plus : sinon la
+  // progression ne serait qu'une décoration qu'un lien contourne.
+  const ecranPermis: Ecran =
+    ecran.nom === 'service' && !serviceJouable(carnet, ecran.numero) ? { nom: 'services' } : ecran;
+
+  const communs = {
+    carnet,
+    majCarnet,
+    reglages,
+    majReglages,
+    aller,
+  };
+
   return (
     <>
       <div className="fond" aria-hidden="true" />
-      {ecran.nom === 'accueil' && <Accueil carnet={carnet} aller={aller} />}
-      {ecran.nom === 'jeu' && (
-        <Jeu
-          // Une clé par mode et par cible : changer de mode doit vraiment
-          // repartir de zéro, et non recycler la boucle de la partie d'avant.
-          key={`${ecran.mode}:${ecran.cible ? JSON.stringify(ecran.cible) : ''}`}
-          mode={ecran.mode}
-          {...(ecran.cible ? { cible: ecran.cible } : {})}
-          carnet={carnet}
-          majCarnet={majCarnet}
+      {ecranPermis.nom === 'accueil' && <Accueil carnet={carnet} reglages={reglages} aller={aller} />}
+      {ecranPermis.nom === 'services' && <Services carnet={carnet} aller={aller} />}
+      {ecranPermis.nom === 'service' && (
+        // Une clé par service : changer de journée doit vraiment repartir de
+        // zéro, et non recycler la boucle de la précédente.
+        <Jeu key={`service:${ecranPermis.numero}`} mode="service" numeroService={ecranPermis.numero} {...communs} />
+      )}
+      {ecranPermis.nom === 'nuit' && <Jeu key="nuit" mode="nuit" {...communs} />}
+      {ecranPermis.nom === 'defi' && (
+        <Jeu key={`defi:${JSON.stringify(ecranPermis.cible)}`} mode="defi" cible={ecranPermis.cible} {...communs} />
+      )}
+      {ecranPermis.nom === 'carnet' && <CarnetEcran carnet={carnet} reglages={reglages} aller={aller} />}
+      {ecranPermis.nom === 'atelier' && (
+        <Atelier
+          {...(ecranPermis.gateau ? { depart: ecranPermis.gateau } : {})}
           reglages={reglages}
-          majReglages={majReglages}
           aller={aller}
         />
       )}
-      {ecran.nom === 'carnet' && <CarnetEcran carnet={carnet} aller={aller} />}
-      {ecran.nom === 'atelier' && <Atelier {...(ecran.gateau ? { depart: ecran.gateau } : {})} aller={aller} />}
-      {ecran.nom === 'regles' && <Regles aller={aller} />}
+      {ecranPermis.nom === 'reglages' && (
+        <Reglages
+          reglages={reglages}
+          majReglages={majReglages}
+          carnet={carnet}
+          effacerLeCarnet={effacerLeCarnet}
+          aller={aller}
+        />
+      )}
+      {ecranPermis.nom === 'regles' && <Regles aller={aller} />}
     </>
   );
 }

@@ -83,10 +83,21 @@ describe('aretesDuBas', () => {
 });
 
 describe('dedans', () => {
-  it('place le centre à l’intérieur de toutes les formes', () => {
+  it('place le centre à l’intérieur de toutes les formes pleines', () => {
+    // La lune est écartée à dessein : le centre d'un croissant est dans son
+    // creux, pas dans sa pâte. C'est ce qui en fait le bon cas d'épreuve, et
+    // ce serait une erreur de « corriger » le contour pour faire passer un
+    // test écrit pour les formes pleines.
     for (const forme of FORMES) {
+      if (forme === 'lune') continue;
       expect(dedans(contour(forme, 128), 0, 0), forme).toBe(true);
     }
+  });
+
+  it('sait que le creux de la lune n’est pas dans la lune, mais que sa panse l’est', () => {
+    const lune = contour('lune', 256);
+    expect(dedans(lune, 0, 0)).toBe(false);
+    expect(dedans(lune, -0.6, 0)).toBe(true);
   });
 
   it('place un point lointain à l’extérieur', () => {

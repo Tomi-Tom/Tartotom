@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canoniser, coder } from '@tartopom/engine';
+import { DERNIER_SERVICE, canoniser, coder } from '@tartopom/engine';
 import type { Gateau } from '@tartopom/engine';
-import { depuisAdresse, versAdresse } from './ecrans';
+import type { Ecran } from './ecrans';
+import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
 
 const gateau: Gateau = canoniser({
-  forme: 'fleur',
-  couches: ['citron', 'myrtille'],
+  forme: 'lune',
+  couches: ['abricot', 'framboise'],
   garniture: 'creme',
   cuisson: 'dore',
   glacage: 'pistache',
@@ -16,39 +17,44 @@ const gateau: Gateau = canoniser({
 describe('versAdresse', () => {
   it('écrit chaque écran', () => {
     expect(versAdresse({ nom: 'accueil' })).toBe('#/');
+    expect(versAdresse({ nom: 'services' })).toBe('#/services');
+    expect(versAdresse({ nom: 'service', numero: 4 })).toBe('#/service/4');
+    expect(versAdresse({ nom: 'nuit' })).toBe('#/nuit');
     expect(versAdresse({ nom: 'carnet' })).toBe('#/carnet');
+    expect(versAdresse({ nom: 'reglages' })).toBe('#/reglages');
     expect(versAdresse({ nom: 'regles' })).toBe('#/regles');
     expect(versAdresse({ nom: 'atelier' })).toBe('#/atelier');
-    expect(versAdresse({ nom: 'jeu', mode: 'carriere' })).toBe('#/carriere');
-    expect(versAdresse({ nom: 'jeu', mode: 'service' })).toBe('#/service');
   });
 
   it('porte le gâteau dans l’adresse d’un défi', () => {
-    expect(versAdresse({ nom: 'jeu', mode: 'defi', cible: gateau })).toBe(`#/defi/${coder(gateau)}`);
-  });
-
-  it('ramène un défi sans cible à quelque chose de lisible plutôt qu’à une adresse cassée', () => {
-    expect(versAdresse({ nom: 'jeu', mode: 'defi' })).toBe('#/defi');
+    expect(versAdresse({ nom: 'defi', cible: gateau })).toBe(`#/defi/${coder(gateau)}`);
   });
 });
 
 describe('depuisAdresse', () => {
+  const simples: readonly Ecran[] = [
+    { nom: 'accueil' },
+    { nom: 'services' },
+    { nom: 'nuit' },
+    { nom: 'carnet' },
+    { nom: 'reglages' },
+    { nom: 'regles' },
+    { nom: 'atelier' },
+    { nom: 'service', numero: 1 },
+    { nom: 'service', numero: DERNIER_SERVICE },
+  ];
+
   it('fait l’aller-retour sur tous les écrans simples', () => {
-    for (const ecran of [
-      { nom: 'accueil' },
-      { nom: 'carnet' },
-      { nom: 'regles' },
-      { nom: 'atelier' },
-      { nom: 'jeu', mode: 'carriere' },
-      { nom: 'jeu', mode: 'service' },
-    ] as const) {
-      expect(depuisAdresse(versAdresse(ecran))).toEqual(ecran);
+    for (const ecran of simples) {
+      expect(depuisAdresse(versAdresse(ecran)), ecran.nom).toEqual(ecran);
     }
   });
 
   it('fait l’aller-retour sur un défi, gâteau compris', () => {
-    const relu = depuisAdresse(versAdresse({ nom: 'jeu', mode: 'defi', cible: gateau }));
-    expect(relu).toEqual({ nom: 'jeu', mode: 'defi', cible: gateau });
+    expect(depuisAdresse(versAdresse({ nom: 'defi', cible: gateau }))).toEqual({
+      nom: 'defi',
+      cible: gateau,
+    });
   });
 
   it('fait l’aller-retour sur un atelier chargé', () => {
@@ -67,10 +73,11 @@ describe('depuisAdresse', () => {
     }
   });
 
-  it('ignore ce qui traîne derrière une adresse valide plutôt que de tout jeter', () => {
-    // Un lien recopié à la main gagne parfois une queue ; renvoyer le joueur à
-    // l'accueil pour cela serait sévère, et il a demandé la carrière.
-    expect(depuisAdresse('#/carriere/trop/de/morceaux').nom).toBe('jeu');
+  it('renvoie à la carte quand le numéro de service n’existe pas', () => {
+    // Plutôt qu'à l'accueil : le joueur voulait jouer, on lui montre où.
+    for (const adresse of ['#/service/0', '#/service/99', '#/service/pomme', '#/service']) {
+      expect(depuisAdresse(adresse), adresse).toEqual({ nom: 'services' });
+    }
   });
 
   it('refuse un code de défi illisible plutôt que d’ouvrir un défi vide', () => {
@@ -82,5 +89,30 @@ describe('depuisAdresse', () => {
     // Contrairement au défi, l'atelier a un sens sans gâteau de départ : on
     // ouvre l'établi plutôt que de renvoyer le joueur à l'accueil.
     expect(depuisAdresse('#/atelier/NIMPORTE')).toEqual({ nom: 'atelier' });
+  });
+
+  it('ignore ce qui traîne derrière une adresse valide plutôt que de tout jeter', () => {
+    expect(depuisAdresse('#/carnet/trop/de/morceaux').nom).toBe('carnet');
+  });
+});
+
+describe('estUnJeu', () => {
+  it('reconnaît les trois écrans où le tapis tourne', () => {
+    expect(estUnJeu({ nom: 'service', numero: 1 })).toBe(true);
+    expect(estUnJeu({ nom: 'nuit' })).toBe(true);
+    expect(estUnJeu({ nom: 'defi', cible: gateau })).toBe(true);
+  });
+
+  it('écarte tous les autres', () => {
+    for (const ecran of [
+      { nom: 'accueil' },
+      { nom: 'services' },
+      { nom: 'carnet' },
+      { nom: 'atelier' },
+      { nom: 'reglages' },
+      { nom: 'regles' },
+    ] as const) {
+      expect(estUnJeu(ecran), ecran.nom).toBe(false);
+    }
   });
 });

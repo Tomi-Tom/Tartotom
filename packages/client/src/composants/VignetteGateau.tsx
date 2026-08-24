@@ -23,11 +23,13 @@ interface Props {
   ombre?: boolean;
   /** Nombre de points du contour ; en dessous de 40 on voit les facettes. */
   points?: number;
+  /** Écrire le signe des parfums, pour qui ne les distingue pas à la couleur. */
+  motifs?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
 
-export function VignetteGateau({ gateau, assiette, ombre, points, className, style }: Props) {
+export function VignetteGateau({ gateau, assiette, ombre, points, motifs, className, style }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export function VignetteGateau({ gateau, assiette, ombre, points, className, sty
           assiette: assiette ?? false,
           ombre: ombre ?? false,
           points: points ?? (Math.min(largeur, hauteur) < 90 ? 44 : 72),
+          motifs: motifs ?? false,
         },
       );
     };
@@ -61,7 +64,7 @@ export function VignetteGateau({ gateau, assiette, ombre, points, className, sty
     const observateur = new ResizeObserver(peindre);
     observateur.observe(parent);
     return () => observateur.disconnect();
-  }, [gateau, assiette, ombre, points]);
+  }, [gateau, assiette, ombre, points, motifs]);
 
   return (
     <canvas

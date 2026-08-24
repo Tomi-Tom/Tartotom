@@ -625,8 +625,6 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
       <Hud
         partie={instantane}
         onPause={basculerPause}
-        son={reglages.son}
-        onSon={() => majReglages({ ...reglages, son: !reglages.son })}
         aJeter={viseeJeter ? viseeJeter.commande.client.nom : null}
         onJeter={jeterLeGateau}
       />
@@ -693,6 +691,16 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
               Au clavier : les chiffres agissent sur le pupitre ouvert, l’espace défourne, les
               flèches changent de pupitre, retour arrière jette le gâteau.
             </p>
+            <div className="panneau-actions">
+              <button
+                type="button"
+                className="bouton bouton--fantome"
+                aria-pressed={reglages.son}
+                onClick={() => majReglages({ ...reglages, son: !reglages.son })}
+              >
+                {reglages.son ? '🔊 Couper le son' : '🔇 Remettre le son'}
+              </button>
+            </div>
             <div className="panneau-actions">
               <button type="button" className="bouton bouton--rose" onClick={basculerPause}>
                 Reprendre

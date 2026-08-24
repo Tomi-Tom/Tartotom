@@ -388,19 +388,27 @@ button {
   overflow: hidden;
 }
 
+/*
+ * La barre se replie plutôt que de déborder.
+ *
+ * `nowrap` poussait le dernier bouton hors de l'écran sans que rien ne le dise —
+ * un défaut invisible à l'œil sur un grand écran, trouvé par l'audit tactile de
+ * la maison sur l'adresse publique. Le repli coûte une rangée dans le pire des
+ * cas ; le débordement coûtait une commande inatteignable.
+ */
 .hud {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
+  gap: 6px;
+  flex-wrap: wrap;
   min-height: var(--cible);
 }
 
 .hud-bloc {
   display: flex;
   align-items: baseline;
-  gap: 5px;
-  padding: 4px 10px;
+  gap: 4px;
+  padding: 4px 9px;
   border-radius: var(--rayon-petit);
   background: rgba(255, 255, 255, 0.78);
   box-shadow: var(--ombre-douce);
@@ -1018,8 +1026,9 @@ button {
   font-weight: 700;
   font-size: 0.85rem;
   box-shadow: 0 2px 0 #a8283c;
-  flex: 0 0 auto;
-  max-width: 40vw;
+  flex: 0 1 auto;
+  min-width: var(--cible);
+  max-width: 34vw;
   touch-action: manipulation;
 }
 

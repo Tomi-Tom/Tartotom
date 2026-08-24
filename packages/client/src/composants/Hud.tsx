@@ -18,8 +18,6 @@ import { resteAServir } from '@tartopom/engine';
 interface Props {
   partie: Partie;
   onPause: () => void;
-  son: boolean;
-  onSon: () => void;
   /** Le prénom du client dont le gâteau partirait à la poubelle, ou `null`. */
   aJeter: string | null;
   onJeter: () => void;
@@ -30,7 +28,7 @@ function minutes(secondes: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function Hud({ partie, onPause, son, onSon, aJeter, onJeter }: Props) {
+export function Hud({ partie, onPause, aJeter, onJeter }: Props) {
   const urgent = partie.chrono !== null && partie.chrono <= 15;
   const reste = resteAServir(partie);
 
@@ -53,9 +51,11 @@ export function Hud({ partie, onPause, son, onSon, aJeter, onJeter }: Props) {
                 ))}
               </span>
             </div>
-            <div className="hud-bloc">
+            <div className="hud-bloc" aria-label={`${reste} clients à servir`}>
               <span className="valeur">{reste}</span>
-              <span className="etiquette">à servir</span>
+              <span className="etiquette" aria-hidden="true">
+                clients
+              </span>
             </div>
           </>
         ) : (
@@ -84,14 +84,15 @@ export function Hud({ partie, onPause, son, onSon, aJeter, onJeter }: Props) {
           <span className="bouton-jeter-nom">{aJeter ?? 'Jeter'}</span>
         </button>
 
-        <button
-          type="button"
-          className="bouton-icone"
-          onClick={onSon}
-          aria-label={son ? 'Couper le son' : 'Remettre le son'}
-        >
-          {son ? '🔊' : '🔇'}
-        </button>
+        {/*
+          Un seul bouton d'icône, et c'est la pause.
+
+          Le réglage du son l'accompagnait, et les deux ensemble faisaient
+          déborder la barre d'une quinzaine de pixels sur un écran de 390 : le
+          bouton de son était coupé, celui de pause entièrement hors champ. Le
+          son se coupe désormais depuis le panneau de pause, où la place ne
+          manque pas — et c'est le seul des deux qu'on cherche en pleine partie.
+        */}
         <button type="button" className="bouton-icone" onClick={onPause} aria-label="Pause">
           ⏸
         </button>

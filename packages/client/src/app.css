@@ -505,28 +505,33 @@ button {
   gap: 6px;
 }
 
+/*
+ * Les onglets passent à la ligne, ils ne défilent pas.
+ *
+ * La bande défilante coupait « Finition » au bord droit sur un écran de 390 et
+ * laissait « Décor » entièrement hors champ. C'est atteignable — la bande
+ * défile — mais rien ne le dit, et l'audit tactile de la maison compte une
+ * cible coupée comme un défaut, à raison : on ne cherche pas ce qu'on ne
+ * soupçonne pas. Deux rangées coûtent quarante pixels au tapis et rendent les
+ * sept postes visibles d'un coup.
+ */
 .onglets {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-}
-
-.onglets::-webkit-scrollbar {
-  display: none;
 }
 
 .onglet {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-height: var(--cible);
   min-width: var(--cible);
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: var(--rayon-petit);
   background: rgba(255, 255, 255, 0.7);
   font-family: var(--titre);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
+  justify-content: center;
   display: inline-flex;
   align-items: center;
   gap: 6px;

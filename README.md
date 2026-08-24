@@ -42,16 +42,56 @@ Un appui sur un bec à pâte = un étage. C'est donc **le nombre d'appuis** qui
 fait la hauteur du gâteau, et non une molette — il fallait au moins un poste où
 le geste soit lui-même le réglage.
 
-## Le four n'a pas de cadran
+## La carte est une fiche, pas un portrait
+
+La carte de commande montre le gâteau voulu, dessiné — mais elle porte aussi
+**une case par critère**, dans l'ordre du tapis : à faire, scellé juste, scellé
+faux. Un poste franchi fige sa valeur, et cette information existait depuis
+toujours dans le moteur sans que personne ne l'ait jamais montrée.
+
+C'est la correction qui rend la boucle lisible. Sans elle, jouer consiste à
+comparer deux dessins de tête, sept fois par gâteau et jusqu'à trois gâteaux à
+la fois — un travail que personne ne peut faire en vingt secondes. Les cases
+sont codées **par la forme** (cercle creux, coche, croix) et non par la couleur :
+le jeu demande déjà de distinguer huit parfums à la teinte, et c'est bien assez.
+
+Une seule ligne de la carte est écrite en toutes lettres : le critère du poste
+où le moule est en train d'entrer. C'est le seul sur lequel on ait encore deux
+secondes pour décider.
+
+## Le prélèvement se voit et s'entend
+
+L'instant où un moule emporte le réglage d'une molette est celui où toute la
+règle du jeu s'applique — et il était muet, quand verser, défourner et décorer
+produisent tous trois un son et une gerbe. On découvrait donc son erreur cinq
+secondes plus tard, dans la vitrine, quand plus rien ne la reliait au geste.
+
+La valeur emportée s'écrit désormais à l'endroit du tapis où elle a été prise,
+dans la couleur de son verdict, avec deux notes qui montent quand c'est juste et
+descendent quand c'est faux.
+
+Et **deux secondes avant**, la molette fautive dit son remède : « sans → crème ».
+La réponse, pas le reproche — une alerte qui dit seulement qu'on a tort oblige à
+retourner lire la carte, c'est-à-dire à faire le travail qu'on n'a précisément
+plus le temps de faire. Une seule à la fois, la plus imminente : quatre liserés
+rouges simultanés n'apprendraient qu'à ignorer le rouge.
+
+## Le four n'a pas de cadran, il a un arc
 
 La zone de cuisson est peinte **sur le tapis** : pâle à gauche, dorée au milieu,
-brûlée à droite. Le gâteau la traverse sous vos yeux, et vous défournez quand il
-est sur la bande dorée.
+brûlée à droite. Et pendant la traversée, un arc porté **par le gâteau lui-même**
+place ses secteurs aux seuils exacts du moteur, avec une aiguille qui tourne.
 
-Ce n'est pas une coquetterie graphique. Une jauge posée ailleurs à l'écran
-obligerait à regarder deux endroits en même temps, et l'on ne peut pas tenir le
-four, la pâte et les décors si chacun réclame un coin d'écran différent. Ici, on
-regarde l'endroit où il se passe quelque chose.
+Ce n'est pas une coquetterie graphique. Sans l'arc, le seul geste d'adresse du
+jeu demandait d'estimer si un objet mobile, vu en perspective, recoupe une bande
+fixe peinte trente pixels plus bas : un alignement entre deux repères distincts,
+difficile pour de mauvaises raisons. Avec lui, la jauge et sa cible sont le même
+objet, et juger qu'une aiguille est dans un secteur est la tâche perceptive la
+plus simple qui soit.
+
+Ni la pâte ni le décor n'ont d'arc : le même glyphe au même endroit voudrait dire
+« il y a un bon moment » ici et « plus c'est plein, mieux c'est » là-bas. Leur
+échéance est sur le bouton qu'on va presser, ce qui est sa place.
 
 Personne ne commande un gâteau brûlé : la cuisson ne se compare donc pas à la
 carte. Elle pèse à part, comme une qualité de fabrication — et c'est elle qui
@@ -74,7 +114,7 @@ laquelle ne multiplie que les parfaits.
 
 **Rien.** Pas une image, pas un son, pas une police extérieure.
 `npm run check:catalogue` le vérifie sur le paquet livré plutôt que de le
-promettre : 701 Kio au total, dont 560 de fichiers de police.
+promettre : 575 Kio au total, dont 430 de fichiers de police.
 
 | Ce qu'on voit | D'où ça vient |
 |---|---|
@@ -82,7 +122,8 @@ promettre : 701 Kio au total, dont 560 de fichiers de police.
 | Les visages des clients | Six décisions tirées d'un entier — teint, coiffure, couleur, yeux, accessoire, vêtement : dix mille têtes, dans [`visage.ts`](packages/client/src/rendu/visage.ts) |
 | La farine, la vapeur, les étincelles | Quelques centaines de points sans collision, dans [`particules.ts`](packages/client/src/rendu/particules.ts) |
 | Le volume des étages | Une extrusion vers le bas construite sur les seules arêtes dont la normale descend — ce qui donne une tranche correcte à une étoile sans qu'on ait à savoir qu'elle est concave |
-| Les décors et la vitrine | Du canvas 2D, dans [`rendu/`](packages/client/src/rendu) |
+| Les décors et la vitrine | Du canvas 2D, dans [`rendu/`](packages/client/src/rendu) — et les huit boutons du poste Décor peignent le décor avec **la même fonction** que le gâteau, si bien qu'ils ne peuvent plus mentir sur ce qu'ils posent |
+| Le contour de chaque gâteau | Un liseré d'encre tracé sur la silhouette exacte de l'extrusion. Sans lui, une mie vanille sur le halo de la vitrine donne **1,09:1** : le gâteau n'est pas discret, il est absent — et aucun choix de fond ne peut sauver huit parfums dont la luminance va de 9 % à 77 % |
 | Les bruitages | Du bruit blanc filtré et des oscillateurs, dans [`audio/bruitages.ts`](packages/client/src/audio/bruitages.ts) |
 | La musique | Seize mesures **écrites à la main** dans une notation degré/octave/durée, jouées par un synthétiseur écrit à la main : [`audio/musique.ts`](packages/client/src/audio/musique.ts) |
 | Les noms des recettes | Une grammaire française — genre de la forme, élision, accord du participe, énumération — dans [`nom.ts`](packages/engine/src/nom.ts) |
@@ -118,11 +159,22 @@ npm install
 npm run dev          # http://localhost:5183
 ```
 
-Au clavier : les chiffres agissent sur le pupitre ouvert, l'espace défourne, le
-retour arrière jette le gâteau visé, les flèches changent de pupitre, Échap met
-en pause. Au doigt, le pupitre suit tout
-seul le moule qui a le plus besoin de vous ; taper une plaque sous le tapis, ou
-un onglet, force l'affichage pour quelques secondes.
+Au clavier, les touches d'**action** agissent toujours, sans qu'aucun panneau
+n'ait à être ouvert :
+
+| | |
+|---|---|
+| `1` à `8` | verser ce parfum, ou choisir dans la molette ouverte |
+| `A` à `H` | poser ou retirer ce décor |
+| `Espace` | défourner |
+| `Retour arrière` | jeter le gâteau visé |
+| `M` `G` `L` `F` | ouvrir une molette |
+| `Échap` | refermer la molette, sinon mettre en pause |
+
+Au doigt, les trois postes d'action ont chacun leur rangée, **toujours à
+l'écran** : rien ne bascule tout seul. Les quatre molettes tiennent dans une
+barre qui montre en permanence ce que la machine porte, et qui déplie son choix
+en surcouche — la hauteur du tableau de commande ne bouge jamais.
 
 ## Vérifier
 
@@ -137,7 +189,7 @@ Enchaîne, dans cet ordre :
 | `typecheck` | TypeScript strict, `noUncheckedIndexedAccess` compris |
 | `check:purete` | Le moteur ne connaît ni `window`, ni `Math.random`, ni `Date.now` — le hasard se sème, le temps entre par `dt` |
 | `check:cibles` | Toutes les familles de cibles tactiles font 44 px ou plus, sans exemption pour les commandes « mineures » |
-| `test` | 314 tests, moteur et client |
+| `test` | 370 tests, moteur et client |
 | `build` | Le paquet |
 | `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure, et le lien de retour vers le hub bien présent |
 

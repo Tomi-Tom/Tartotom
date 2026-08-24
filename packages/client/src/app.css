@@ -930,29 +930,20 @@ button {
 }
 
 /*
- * Le décor, lui, se passe de ses mots — et gagne une rangée entière.
+ * Le décor a bien failli tenir sur une seule rangée de huit.
  *
- * Ses pastilles ne sont plus des aplats de teinte : ce sont les décors
- * eux-mêmes, peints par le code du gâteau. Une cerise dessinée dit « cerise »
- * mieux que le mot « cerise », et sur un écran de 390 px les cinquante pixels
- * ainsi rendus vont à la vitrine, qui en manquait. Les libellés restent aux
- * parfums, où la couleur seule ne tranche pas entre fraise et framboise.
+ * Ses pastilles ne sont plus des aplats de teinte — ce sont les décors
+ * eux-mêmes, peints par le code du gâteau — et l'on pouvait donc effacer les
+ * mots et rendre cinquante pixels à la vitrine, qui en manquait.
  *
- * Les huit gardent leur place : ce n'est pas la liste qui rétrécit, c'est
- * l'étiquette qui s'efface.
+ * L'audit mobile a tranché autrement, et il a eu raison : huit colonnes donnent
+ * des cibles de **trente-huit pixels de large** sur un Android de 360. La loi
+ * des quarante-quatre pixels n'a pas d'exemption pour les commandes qu'on croit
+ * mineures — c'est précisément parce qu'on les croit mineures qu'on ne les
+ * mesure pas. Cinquante pixels de vitrine ne valent pas six pixels de doigt.
+ *
+ * Ce qui reste du gain est le vrai : la pastille montre ce que le bouton pose.
  */
-.rangee--decor .grille-choix {
-  grid-template-columns: repeat(8, 1fr);
-}
-
-.rangee--decor .choix {
-  min-height: var(--cible);
-  padding: 3px 1px;
-}
-
-.rangee--decor .choix > span:not(.choix-pastille) {
-  display: none;
-}
 
 .grille-choix--large {
   grid-template-columns: 1fr;
@@ -1820,6 +1811,20 @@ button {
 
   .grille-choix--large {
     grid-template-columns: 1fr;
+  }
+
+  /*
+   * L'atelier fait exception, parce que sa largeur de fenêtre ment.
+   *
+   * Au-delà de 820 px il passe en deux colonnes — l'aperçu à gauche, les
+   * pupitres à droite — et cette colonne de droite ne fait que quatre cent
+   * vingt pixels. Huit cases y tombent à **quarante-trois pixels de large**,
+   * sous la loi des quarante-quatre, alors que la fenêtre en annonce huit cent
+   * vingt. C'est le piège classique du point de rupture : il mesure la fenêtre
+   * et non le conteneur.
+   */
+  .atelier .grille-choix {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 

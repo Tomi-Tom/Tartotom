@@ -8,6 +8,7 @@
  */
 
 export * from './alea';
+export * from './bilan';
 export * from './carnet';
 export * from './chaine';
 export * from './clientele';

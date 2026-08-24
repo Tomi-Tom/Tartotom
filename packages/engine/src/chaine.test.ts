@@ -320,3 +320,101 @@ describe('mode Défi', () => {
     for (const commande of plusTard.file) expect(commande.gateau).toEqual(cible);
   });
 });
+
+/**
+ * Les franchissements : l'instant du prélèvement, rendu observable.
+ *
+ * C'était le seul évènement important du jeu que le moteur savait faire et ne
+ * disait à personne. Ces épreuves-là valent surtout pour ce qu'elles
+ * interdisent : qu'un franchissement se perde entre deux sous-pas, et qu'un
+ * verdict soit rendu sur un critère que le palier ne juge pas.
+ */
+describe('franchissements', () => {
+  it('annonce chaque poste de réglage au moment exact où le moule l’emporte', () => {
+    const depart = regler(nouvelleChaine(8, 3), 'glacage', 'myrtille');
+    const vus: string[] = [];
+    let chaine = depart;
+    for (let i = 0; i < 3000; i += 1) {
+      const pas = avancer(chaine, 1 / 60);
+      chaine = pas.chaine;
+      for (const f of pas.franchissements) {
+        if (f.piece.id === 1) vus.push(f.poste);
+      }
+      if (vus.includes('decor')) break;
+    }
+    // Le moule est prélevé à l'entrée, donc il ne franchit pas de seuil : les
+    // six autres postes, eux, passent tous, et dans l'ordre du tapis.
+    expect(vus).toEqual(['pate', 'garniture', 'four', 'glacage', 'finition', 'decor']);
+  });
+
+  it('porte la valeur scellée, en clair, pour les postes qui prélèvent', () => {
+    let chaine = regler(nouvelleChaine(8, 11), 'glacage', 'framboise');
+    for (let i = 0; i < 3000; i += 1) {
+      const pas = avancer(chaine, 1 / 60);
+      chaine = pas.chaine;
+      const glacage = pas.franchissements.find((f) => f.poste === 'glacage');
+      if (glacage) {
+        expect(glacage.valeur).toBe('framboise');
+        expect(glacage.piece.gateau.glacage).toBe('framboise');
+        return;
+      }
+    }
+    throw new Error('aucun franchissement du glaçage');
+  });
+
+  it('juge le prélèvement contre la commande, et le dit', () => {
+    let chaine = nouvelleChaine(8, 23);
+    const attendu = chaine.file[0]?.gateau.glacage;
+    expect(attendu).toBeDefined();
+    // On règle exprès sur autre chose que ce que la première commande demande.
+    const faux = palier(8).glacages.find((g) => g !== attendu);
+    expect(faux).toBeDefined();
+    chaine = regler(chaine, 'glacage', faux as never);
+    for (let i = 0; i < 3000; i += 1) {
+      const pas = avancer(chaine, 1 / 60);
+      chaine = pas.chaine;
+      const g = pas.franchissements.find((f) => f.poste === 'glacage' && f.piece.id === 1);
+      if (g) {
+        expect(g.juste).toBe(false);
+        return;
+      }
+    }
+    throw new Error('aucun franchissement du glaçage');
+  });
+
+  it('ne juge jamais un critère que le palier ne demande pas', () => {
+    // Au premier service, le glaçage n'est pas encore un critère noté ; aucun
+    // franchissement ne doit donc y être déclaré faux, quoi qu'affichent les
+    // molettes.
+    let chaine = nouvelleChaine(1, 5);
+    for (let i = 0; i < 4000; i += 1) {
+      const pas = avancer(chaine, 1 / 60);
+      chaine = pas.chaine;
+      for (const f of pas.franchissements) {
+        const juge = f.piece.commande.criteres;
+        if (!juge.includes('glacage')) expect(f.poste === 'glacage' ? f.juste : true).toBe(true);
+      }
+    }
+  });
+
+  it('n’en perd aucun quand le pas est plus long qu’un poste entier', () => {
+    // Un onglet en arrière-plan rend des `dt` d'une seconde ; sans le découpage,
+    // un moule sauterait par-dessus trois postes sans qu'aucun ne soit annoncé.
+    const gros = avancer(nouvelleChaine(8, 31), 1.6);
+    const fin = avancer(gros.chaine, 0.4);
+    const parPetitsPas = (() => {
+      let c = nouvelleChaine(8, 31);
+      const tous: string[] = [];
+      for (let i = 0; i < 120; i += 1) {
+        const pas = avancer(c, 1 / 60);
+        c = pas.chaine;
+        tous.push(...pas.franchissements.map((f) => `${f.piece.id}:${f.poste}`));
+      }
+      return tous;
+    })();
+    const enUnBond = [...gros.franchissements, ...fin.franchissements].map(
+      (f) => `${f.piece.id}:${f.poste}`,
+    );
+    expect(enUnBond).toEqual(parPetitsPas);
+  });
+});

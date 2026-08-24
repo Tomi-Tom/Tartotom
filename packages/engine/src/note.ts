@@ -76,7 +76,7 @@ export function libelleCritere(critere: Critere, gateau: Gateau): string {
   }
 }
 
-function critereJuste(critere: Critere, attendu: Gateau, obtenu: Gateau): boolean {
+export function critereJuste(critere: Critere, attendu: Gateau, obtenu: Gateau): boolean {
   const a = canoniser(attendu);
   const b = canoniser(obtenu);
   switch (critere) {

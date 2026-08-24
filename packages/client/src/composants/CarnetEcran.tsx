@@ -56,7 +56,7 @@ export function CarnetEcran({ carnet, reglages, aller }: Props) {
           type="button"
           role="tab"
           aria-selected={onglet === 'recettes'}
-          className={`bouton ${onglet === 'recettes' ? 'bouton--rose' : 'bouton--fantome'}`}
+          className={`bouton ${onglet === 'recettes' ? 'bouton--principal' : 'bouton--fantome'}`}
           onClick={() => setOnglet('recettes')}
         >
           Recettes ({fiches.length})
@@ -65,7 +65,7 @@ export function CarnetEcran({ carnet, reglages, aller }: Props) {
           type="button"
           role="tab"
           aria-selected={onglet === 'maison'}
-          className={`bouton ${onglet === 'maison' ? 'bouton--rose' : 'bouton--fantome'}`}
+          className={`bouton ${onglet === 'maison' ? 'bouton--principal' : 'bouton--fantome'}`}
           onClick={() => setOnglet('maison')}
         >
           La maison ({carnet.signatures.length}/{RECETTES.length})
@@ -74,7 +74,7 @@ export function CarnetEcran({ carnet, reglages, aller }: Props) {
           type="button"
           role="tab"
           aria-selected={onglet === 'badges'}
-          className={`bouton ${onglet === 'badges' ? 'bouton--rose' : 'bouton--fantome'}`}
+          className={`bouton ${onglet === 'badges' ? 'bouton--principal' : 'bouton--fantome'}`}
           onClick={() => setOnglet('badges')}
         >
           Badges ({liste.filter((b) => b.obtenu).length}/{liste.length})

@@ -188,7 +188,7 @@ export function Regles({ aller }: { aller: (ecran: Ecran) => void }) {
           <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '8px 0 24px' }}>
             <button
               type="button"
-              className="bouton bouton--rose bouton--grand"
+              className="bouton bouton--principal bouton--grand"
               onClick={() => aller({ nom: 'services' })}
             >
               Aux services

@@ -24,12 +24,23 @@ import { fileURLToPath } from 'node:url';
 const CSS = fileURLToPath(new URL('../packages/client/src/app.css', import.meta.url));
 const MINIMUM = 44;
 
-/** Les classes qui habillent quelque chose sur quoi on tape. */
+/**
+ * Les classes qui habillent quelque chose sur quoi on tape.
+ *
+ * C'est une **liste blanche** : elle ne découvre rien toute seule. Un sélecteur
+ * de commande entre donc ici au moment exact où il entre dans le JSX, et pas
+ * plus tard — sinon le contrôle passe au vert en ne regardant rien, ce qui est
+ * la seule façon dont il puisse nuire.
+ *
+ * (`.onglet` a été retiré le jour où le guichet unique a disparu : plus aucun
+ * composant ne l'émettait, et le script signalait à juste titre son absence.)
+ */
 const CIBLES = [
   '.bouton',
   '.lien-hub',
   '.bouton-icone',
-  '.onglet',
+  '.molette',
+  '.molette-fermer',
   '.choix',
   '.champ-code',
   '.code-partage code',

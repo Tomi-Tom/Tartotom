@@ -3,7 +3,9 @@ import { CUISSONS, DECORS, GARNITURES, PARFUMS } from './gateau';
 import {
   DECOR_TEINTES,
   GARNITURE_TEINTES,
+  MAISON,
   PARFUM_TEINTES,
+  contraste,
   couleurGlacage,
   melanger,
   nuancer,
@@ -129,5 +131,75 @@ describe('couleurGlacage', () => {
 
   it('rend la teinte de glaçage du parfum', () => {
     expect(couleurGlacage('fraise')).toBe(PARFUM_TEINTES.fraise.glacage);
+  });
+});
+
+/**
+ * La règle des deux fonds.
+ *
+ * L'identité pose deux surfaces et deux seulement : le meuble de noyer et la
+ * plaque de crème. Un accent qui ne tient sur ni l'une ni l'autre n'est pas une
+ * couleur, c'est un piège — on l'emploie sans y penser, et il disparaît sur la
+ * moitié de l'écran. Mesuré avant d'écrire ce test : `laiton` à 2,1:1 sur la
+ * crème, `ok` à 2,1:1 aussi, tous deux employés en filet d'un pixel.
+ */
+describe('MAISON', () => {
+  const MEUBLE = MAISON.meuble;
+  const VITRINE = MAISON.vitrine;
+  /**
+   * Trois surfaces, pas deux : le fond de page est plus sombre que le meuble, et
+   * c'est là que vit l'alarme. Elle donne 4,81:1 sur la nuit contre 4,12:1 sur
+   * le noyer — c'est-à-dire qu'elle a bien un fond, mais que ce n'est pas celui
+   * qu'on croirait. Le noter ici évite de la reposer un jour sur un pupitre en
+   * pensant qu'elle y tient.
+   */
+  const SURFACES = [MAISON.nuit, MEUBLE, VITRINE];
+  const SEUIL = 4.5;
+
+  /** Les fonds eux-mêmes, qui n'ont évidemment pas à contraster avec eux-mêmes. */
+  const FONDS = new Set([
+    'nuit',
+    'meuble',
+    'meubleClair',
+    'meubleLisere',
+    'vitrine',
+    'vitrineSombre',
+    'vitrineVive',
+    // L'acier est la matière de la machine, pas un porteur de sens : il est lu
+    // par sa forme et par son trait d'encre, jamais par son contraste au fond.
+    'acier',
+    'acierSombre',
+    'acierNoir',
+    // Les aplats : on y pose du texte, on n'en fait pas des traits d'un pixel.
+    'laitonSombre',
+    'alerteSombre',
+  ]);
+
+  it('donne à chaque accent au moins un fond où il tient', () => {
+    for (const [nom, couleur] of Object.entries(MAISON)) {
+      if (FONDS.has(nom)) continue;
+      const meilleur = Math.max(...SURFACES.map((fond) => contraste(couleur, fond)));
+      expect(meilleur, `${nom} (${couleur})`).toBeGreaterThanOrEqual(SEUIL);
+    }
+  });
+
+  it('donne au laiton une version pour chaque fond', () => {
+    expect(contraste(MAISON.laiton, MEUBLE)).toBeGreaterThanOrEqual(SEUIL);
+    expect(contraste(MAISON.laitonVitrine, VITRINE)).toBeGreaterThanOrEqual(SEUIL);
+    // Et chacun est bien mauvais sur l'autre fond : c'est ce qui justifie les
+    // deux valeurs plutôt qu'une seule qu'on emploierait partout.
+    expect(contraste(MAISON.laiton, VITRINE)).toBeLessThan(3);
+  });
+
+  it('donne au vert une version pour chaque fond', () => {
+    expect(contraste(MAISON.ok, MEUBLE)).toBeGreaterThanOrEqual(SEUIL);
+    expect(contraste(MAISON.okSombre, VITRINE)).toBeGreaterThanOrEqual(SEUIL);
+  });
+
+  it('garde les quatre encres lisibles sur la surface qu’elles nomment', () => {
+    expect(contraste(MAISON.encre, VITRINE)).toBeGreaterThanOrEqual(7);
+    expect(contraste(MAISON.encreDouce, VITRINE)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(MAISON.craie, MEUBLE)).toBeGreaterThanOrEqual(7);
+    expect(contraste(MAISON.craieDouce, MEUBLE)).toBeGreaterThanOrEqual(4.5);
   });
 });

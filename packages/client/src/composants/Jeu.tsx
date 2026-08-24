@@ -20,6 +20,7 @@ import type {
   Decor,
   Finition,
   Forme,
+  Franchissement,
   Garniture,
   Gateau,
   Glacage,
@@ -28,11 +29,13 @@ import type {
   Palier,
   Parfum,
   Partie,
+  Piece,
   Poste,
 } from '@tartopom/engine';
 import {
   ETAGES_MAX,
   MAISON,
+  dejaRates,
   SEUIL_POUBELLE,
   basculerDecor,
   cloturer,
@@ -57,14 +60,15 @@ import {
 import * as bruit from '../audio/bruitages';
 import { arreterMusique, demarrerMusique } from '../audio/musique';
 import { activerSon, auPremierGeste, endormir, reglerVolume } from '../audio/moteur';
-import { occupations, pupitreAMontrer } from '../conseil';
+import { ACTIONS, cibleDuPoste, margeDuPoste, occupations, signatureRemede } from '../conseil';
 import type { Ecran } from '../ecrans';
 import type { Lecon } from '../lecons';
 import { leconAMontrer, posteDeLaLecon } from '../lecons';
 import { ajuster } from '../rendu/echelle';
 import { Nuee, Secousse } from '../rendu/particules';
+import { attendreLesPolices } from '../rendu/polices';
 import type { Effet, EtatVitrine } from '../rendu/scene';
-import { dessinerScene, pointDeSortie, pointDuPoste, posteAuPoint } from '../rendu/scene';
+import { dessinerScene, pointDeSortie, pointDuPoste } from '../rendu/scene';
 import type { ReglagesJoueur } from '../stockage';
 import { Fin } from './Fin';
 import { Hud } from './Hud';
@@ -89,6 +93,26 @@ function graineDuMoment(): number {
   return (Date.now() ^ 0x5f3a) >>> 0;
 }
 
+/**
+ * Le gâteau qui mérite vraiment la poubelle.
+ *
+ * `pieceAJeter` rend simplement le moule le plus avancé au-delà du milieu — et
+ * en régime à trois moules, il y en a toujours un. Le bouton était donc rouge
+ * vif, avec un prénom dedans, du début à la fin du service, et un anneau rouge
+ * clignotait sous un gâteau qui n'avait rien de raté. Un signal permanent n'est
+ * pas un signal : il apprend seulement à ignorer la couleur rouge, qui est
+ * justement celle du client fâché.
+ *
+ * L'alarme ne s'allume donc que lorsque jeter est une bonne idée : un critère
+ * déjà scellé est faux, ou le four a rendu autre chose que du doré.
+ */
+function piecePerdue(partie: Partie): Piece | undefined {
+  const cible = pieceAJeter(partie.chaine);
+  if (!cible) return undefined;
+  const cuissonRatee = cible.passes.includes('four') && cible.gateau.cuisson !== 'dore';
+  return dejaRates(cible) > 0 || cuissonRatee ? cible : undefined;
+}
+
 export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, majReglages, aller }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const conteneurRef = useRef<HTMLDivElement>(null);
@@ -110,7 +134,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
   const tempsRef = useRef(0);
   const pauseRef = useRef(false);
   const finieRef = useRef(false);
-  const manuelRef = useRef<{ poste: Poste; depuis: number } | null>(null);
+  const moletteRef = useRef<Poste | null>(null);
   const copiesRef = useRef(0);
   const dernierTicRef = useRef(-1);
   const dimRef = useRef({ largeur: 360, hauteur: 480 });
@@ -127,7 +151,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
   const signatureRef = useRef('');
 
   /** Ce qui, en changeant, justifie de refaire le HTML. */
-  const signer = (p: Partie, poste: Poste, leconOuverte: string | null): string => {
+  const signer = (p: Partie, molette: Poste | null, leconOuverte: string | null): string => {
     const r = p.chaine.reglages;
     const pieces = p.chaine.pieces
       .map(
@@ -146,27 +170,30 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
       r.garniture,
       r.glacage,
       r.finition,
-      poste,
+      molette ?? '',
       // Ce qui allume ou éteint les boutons. Sans cette ligne, un moule entre
       // dans la zone de la pâte sans qu'aucune autre valeur suivie ne change,
       // le HTML n'est pas refait, et le jeu est injouable.
       occupations(p.chaine),
-      pieceAJeter(p.chaine)?.id ?? 0,
+      // Le bouton Jeter affiche `piecePerdue`, pas `pieceAJeter` : signer l'un
+      // en montrant l'autre laissait un prénom périmé dans le bouton jusqu'au
+      // prochain changement de score.
+      piecePerdue(p)?.id ?? 0,
+      // Rien de continu ne se rend en HTML — mais la jauge d'échéance est du
+      // HTML, et elle vit sur le bouton qu'on va presser. Huit crans : la barre
+      // avance par sauts d'un huitième au lieu de rester figée puis de bondir,
+      // et cela coûte huit re-rendus par traversée au lieu de mille deux cents.
+      ACTIONS.map((poste) => Math.round((margeDuPoste(p.chaine, poste) ?? -1) * 8)).join(),
+      // L'avertissement de molette : il apparaît deux secondes avant le
+      // prélèvement, et disparaît dès qu'on a corrigé. Sans lui dans la
+      // signature, il ne s'afficherait qu'au prochain changement de score.
+      signatureRemede(p.chaine),
       leconOuverte ?? '',
       pieces,
     ].join('|');
   };
 
-  const posteOuvert = useMemo(
-    () =>
-      pupitreAMontrer(
-        instantane.chaine,
-        manuelRef.current?.poste ?? null,
-        manuelRef.current?.depuis ?? 0,
-        tempsRef.current,
-      ),
-    [instantane],
-  );
+  const [molette, setMolette] = useState<Poste | null>(null);
 
   const ajouterEffet = (x: number, texte: string, couleur: string, gros = false) => {
     effetsRef.current.push({ x, texte, couleur, age: 0, duree: gros ? 1.5 : 1.1, gros });
@@ -184,6 +211,32 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     [reglages.calme],
   );
 
+  /**
+   * Le moment où une molette est prélevée, rendu visible et audible.
+   *
+   * C'est la correction la plus importante de toute la boucle, et elle ne
+   * change pas une ligne de mécanique. La règle fondatrice du jeu — *le réglage
+   * appartient à la machine* — se joue à cet instant précis, et il était muet :
+   * le gâteau changeait de couleur en franchissant un trait qu'on ne voyait
+   * pas. On ne découvrait son erreur qu'à la vitrine, cinq secondes plus tard,
+   * quand plus rien ne reliait la sanction au geste.
+   *
+   * Le poste concerné n'est pas nommé : c'est **la valeur emportée** qui
+   * s'écrit, à l'endroit du tapis où elle vient d'être prise, dans la couleur du
+   * verdict. Le nom du poste, on l'a déjà sous les yeux, peint sur sa plaque.
+   */
+  const marquerLePrelevement = useCallback(
+    (f: Franchissement) => {
+      if (!f.valeur) return;
+      const position = repereDe(f.poste).position;
+      bruit.prelever(f.juste);
+      ajouterEffet(position, f.valeur, f.juste ? MAISON.okSombre : MAISON.alerte);
+      souffler(f.juste ? 'sucre' : 'colere', position, f.juste ? 5 : 8, 0.5);
+      if (!f.juste) secousseRef.current.declencher(2, 0.12);
+    },
+    [souffler],
+  );
+
   const encaisser = useCallback(
     (livraison: Livraison) => {
       const b = livraison.bulletin;
@@ -197,7 +250,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
       ajouterEffet(
         0.92,
         b.points > 0 ? `+${b.points}` : '0',
-        b.parfait ? MAISON.menthe : b.fache ? MAISON.rouge : MAISON.or,
+        b.parfait ? MAISON.ok : b.fache ? MAISON.alerte : MAISON.laiton,
         b.parfait,
       );
 
@@ -241,6 +294,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
         partieRef.current = retour.partie;
 
         for (const livraison of retour.livraisons) encaisser(livraison);
+        for (const f of retour.franchissements) marquerLePrelevement(f);
         if (retour.viesPerdues > 0) bruit.perdreUneVie();
         if (retour.nouveauPalier) {
           bruit.monterDePalier();
@@ -305,13 +359,6 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
       const dim = ajuster(ctx.canvas, ctx, conteneur.clientWidth, conteneur.clientHeight);
       dimRef.current = { largeur: dim.largeur, hauteur: dim.hauteur };
 
-      const poste = pupitreAMontrer(
-        partieRef.current.chaine,
-        manuelRef.current?.poste ?? null,
-        manuelRef.current?.depuis ?? 0,
-        tempsRef.current,
-      );
-
       // Le didacticiel : une bulle, celle qui est à propos, tant qu'elle n'a
       // pas été close par le geste qu'elle demande.
       const enCours = leconRef.current;
@@ -341,20 +388,21 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
           chaine: partieRef.current.chaine,
           effets: effetsRef.current,
           vitrine: vitrineRef.current,
-          posteActif: poste,
+          posteActif: moletteRef.current,
           temps: tempsRef.current,
           calme: reglages.calme,
           nuee: nueeRef.current,
           secousse: secousseRef.current,
           motifs: reglages.motifs,
-          aJeter: pieceAJeter(partieRef.current.chaine)?.id ?? null,
+          aJeter: piecePerdue(partieRef.current)?.id ?? null,
           posteMontre: leconRef.current ? posteDeLaLecon(leconRef.current.cle) : null,
+          leconOuverte: leconRef.current !== null,
         },
         dim.largeur,
         dim.hauteur,
       );
 
-      const signature = signer(partieRef.current, poste, leconRef.current?.cle ?? null);
+      const signature = signer(partieRef.current, moletteRef.current, leconRef.current?.cle ?? null);
       if (signature !== signatureRef.current) {
         signatureRef.current = signature;
         setInstantane(partieRef.current);
@@ -365,7 +413,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
 
     image = requestAnimationFrame(tour);
     return () => cancelAnimationFrame(image);
-  }, [encaisser, majCarnet, reglages.calme, reglages.motifs, souffler]);
+  }, [encaisser, majCarnet, marquerLePrelevement, reglages.calme, reglages.motifs, souffler]);
 
   // Le son : ouvert au premier geste, jamais avant. Un navigateur refuse un
   // contexte audio créé sans interaction, et le refuse bruyamment.
@@ -401,6 +449,21 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     return () => window.removeEventListener('resize', surTaille);
   }, []);
 
+  // Le canvas mesure du texte pour décider si un libellé tient dans sa plaque.
+  // Fait avant que les polices ne soient là, il mesure la police de secours, et
+  // la première image du service décide de tailles qui ne vaudront plus rien une
+  // seconde plus tard. On force donc une re-signature à l'arrivée des trois
+  // familles ; l'image suivante remesure tout avec les bonnes chasses.
+  useEffect(() => {
+    let vivant = true;
+    void attendreLesPolices().then(() => {
+      if (vivant) signatureRef.current = '';
+    });
+    return () => {
+      vivant = false;
+    };
+  }, []);
+
   // Un onglet qu'on quitte met la partie en pause. Sans cela on revient sur
   // trois clients fâchés et un tapis vide, sans avoir rien vu.
   useEffect(() => {
@@ -420,8 +483,9 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     setPause(pauseRef.current);
   };
 
-  const choisirPoste = useCallback((poste: Poste) => {
-    manuelRef.current = { poste, depuis: tempsRef.current };
+  const ouvrirMolette = useCallback((poste: Poste | null) => {
+    moletteRef.current = poste;
+    setMolette(poste);
     setInstantane(partieRef.current);
     signatureRef.current = '';
   }, []);
@@ -439,7 +503,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     partieRef.current = partie;
     carnetRef.current = noterJete(carnetRef.current);
     bruit.jeter();
-    ajouterEffet(avant.x, '−40', MAISON.rouge);
+    ajouterEffet(avant.x, '−40', MAISON.alerte);
     souffler('sucre', avant.x, 10, 0.7);
     secousseRef.current.declencher(3, 0.16);
   }, [souffler]);
@@ -480,7 +544,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
         const apres = partieRef.current.chaine.pieces.find((x) => x.id === avant.id);
         const bon = apres?.gateau.cuisson === 'dore';
         bruit.defourner(bon);
-        ajouterEffet(avant.x, bon ? 'doré !' : (apres?.gateau.cuisson ?? ''), bon ? MAISON.or : MAISON.rouge);
+        ajouterEffet(avant.x, bon ? 'doré !' : (apres?.gateau.cuisson ?? ''), bon ? MAISON.laiton : MAISON.alerte);
         souffler('vapeur', avant.x, bon ? 14 : 7, 0.6);
         if (bon) souffler('etincelle', avant.x, 8, 1);
       },
@@ -496,21 +560,34 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     [agir, souffler],
   );
 
-  // Le clavier : les chiffres agissent sur le pupitre ouvert, l'espace
-  // défourne. C'est le seul endroit où l'on peut jouer plus vite qu'au doigt,
-  // et c'est voulu — les deux sont jouables, le clavier est confortable.
+  /**
+   * Le clavier.
+   *
+   * Il suit la même séparation que l'écran : les touches d'**action** agissent
+   * toujours, sans qu'aucun pupitre n'ait à être ouvert — c'était l'autre visage
+   * du guichet unique, où défourner supposait d'avoir le bon onglet devant soi.
+   *
+   *   1 à 8   verser ce parfum          A à H   poser ce décor
+   *   Espace  défourner                 Retour  jeter le gâteau visé
+   *   M G L F ouvrir une molette        Échap   pause
+   *
+   * Une molette ouverte détourne les chiffres vers son propre choix : c'est le
+   * seul cas où le contexte compte, et il est déclaré par le joueur lui-même.
+   */
   useEffect(() => {
     const surTouche = (evenement: KeyboardEvent) => {
       if (evenement.metaKey || evenement.ctrlKey || evenement.altKey) return;
       const chaine = partieRef.current.chaine;
-      const poste = pupitreAMontrer(
-        chaine,
-        manuelRef.current?.poste ?? null,
-        manuelRef.current?.depuis ?? 0,
-        tempsRef.current,
-      );
+      const p = chaine.palier;
+      const touche = evenement.key.toLowerCase();
 
-      if (evenement.key === 'Escape' || evenement.key === 'p') {
+      if (evenement.key === 'Escape') {
+        evenement.preventDefault();
+        if (moletteRef.current) ouvrirMolette(null);
+        else basculerPause();
+        return;
+      }
+      if (touche === 'p') {
         evenement.preventDefault();
         basculerPause();
         return;
@@ -525,73 +602,48 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
         jeterLeGateau();
         return;
       }
-      if (evenement.key === 'ArrowLeft' || evenement.key === 'ArrowRight') {
+
+      const raccourcis: Record<string, Poste> = { m: 'moule', g: 'garniture', l: 'glacage', f: 'finition' };
+      const demandee = raccourcis[touche];
+      if (demandee && p.postes.includes(demandee)) {
         evenement.preventDefault();
-        const ouverts = chaine.palier.postes;
-        const rang = ouverts.indexOf(poste);
-        const pas = evenement.key === 'ArrowLeft' ? -1 : 1;
-        const suivant = ouverts[(rang + pas + ouverts.length) % ouverts.length];
-        if (suivant) choisirPoste(suivant);
+        ouvrirMolette(moletteRef.current === demandee ? null : demandee);
         return;
       }
 
       const rang = Number.parseInt(evenement.key, 10) - 1;
-      if (Number.isNaN(rang) || rang < 0) return;
-      evenement.preventDefault();
-      const p = chaine.palier;
-      switch (poste) {
-        case 'moule': {
+      if (!Number.isNaN(rang) && rang >= 0) {
+        evenement.preventDefault();
+        const ouverte = moletteRef.current;
+        if (ouverte === 'moule') {
           const forme = p.formes[rang];
           if (forme) actions.reglerMoule(forme);
-          break;
-        }
-        case 'pate': {
-          const parfum = p.parfums[rang];
-          if (parfum) actions.verser(parfum);
-          break;
-        }
-        case 'garniture': {
+        } else if (ouverte === 'garniture') {
           const garniture = p.garnitures[rang];
           if (garniture) actions.reglerGarniture(garniture);
-          break;
-        }
-        case 'four':
-          actions.defourner();
-          break;
-        case 'glacage': {
+        } else if (ouverte === 'glacage') {
           const glacage = p.glacages[rang];
           if (glacage) actions.reglerGlacage(glacage);
-          break;
-        }
-        case 'finition': {
+        } else if (ouverte === 'finition') {
           const finition = p.finitions[rang];
           if (finition) actions.reglerFinition(finition);
-          break;
+        } else {
+          const parfum = p.parfums[rang];
+          if (parfum) actions.verser(parfum);
         }
-        case 'decor': {
-          const decor = p.decors[rang];
-          if (decor) actions.decorer(decor);
-          break;
-        }
+        return;
+      }
+
+      const lettre = 'abcdefgh'.indexOf(touche);
+      if (lettre >= 0 && p.postes.includes('decor')) {
+        evenement.preventDefault();
+        const decor = p.decors[lettre];
+        if (decor) actions.decorer(decor);
       }
     };
     window.addEventListener('keydown', surTouche);
     return () => window.removeEventListener('keydown', surTouche);
-  }, [actions, choisirPoste, jeterLeGateau]);
-
-  const surTapisTouche = (evenement: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const cadre = canvas.getBoundingClientRect();
-    const poste = posteAuPoint(
-      partieRef.current.chaine,
-      cadre.width,
-      cadre.height,
-      evenement.clientX - cadre.left,
-      evenement.clientY - cadre.top,
-    );
-    if (poste) choisirPoste(poste as Poste);
-  };
+  }, [actions, ouvrirMolette, jeterLeGateau]);
 
   const relancer = () => {
     partieRef.current = nouvellePartie(mode, graineDuMoment(), options);
@@ -602,7 +654,8 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
     copiesRef.current = 0;
     finieRef.current = false;
     pauseRef.current = false;
-    manuelRef.current = null;
+    moletteRef.current = null;
+    setMolette(null);
     leconRef.current = null;
     dernierTicRef.current = -1;
     setLecon(null);
@@ -619,6 +672,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
   };
 
   const viseeJeter = pieceAJeter(instantane.chaine);
+  const perdue = piecePerdue(instantane);
 
   return (
     <div className="jeu">
@@ -626,11 +680,12 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
         partie={instantane}
         onPause={basculerPause}
         aJeter={viseeJeter ? viseeJeter.commande.client.nom : null}
+        perdu={perdue !== undefined}
         onJeter={jeterLeGateau}
       />
 
       <div className="scene" ref={conteneurRef}>
-        <canvas ref={canvasRef} onPointerDown={surTapisTouche} />
+        <canvas ref={canvasRef} />
         {annonce && (
           <div className="annonce-palier">
             <h3>
@@ -639,21 +694,26 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
             <p style={{ margin: '2px 0 0', fontSize: '0.85rem' }}>{annonce.devise}</p>
           </div>
         )}
+        {/*
+          La bulle est **dans** la vitrine, posée dessus, et non intercalée entre
+          la vitrine et le tableau de commande. Sous le tapis, elle poussait toute
+          la scène vers le haut en apparaissant et la laissait retomber en
+          partant — c'est-à-dire qu'elle déplaçait le tapis au moment précis où
+          elle expliquait comment le lire.
+        */}
+        {lecon && !fin && (
+          <div className="lecon" role="status">
+            <strong>{lecon.titre}</strong>
+            <p>{lecon.texte.replace(/\*\*/g, '')}</p>
+          </div>
+        )}
       </div>
-
-      {lecon && !fin && (
-        <div className="lecon" role="status">
-          <strong>{lecon.titre}</strong>
-          <p>{lecon.texte.replace(/\*\*/g, '')}</p>
-        </div>
-      )}
 
       <Pupitres
         chaine={instantane.chaine}
-        poste={posteOuvert}
-        choisirPoste={choisirPoste}
-        tout={large}
         actions={actions}
+        molette={molette}
+        ouvrirMolette={ouvrirMolette}
         motifs={reglages.motifs}
         libelles={reglages.libelles}
       />
@@ -702,7 +762,7 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
               </button>
             </div>
             <div className="panneau-actions">
-              <button type="button" className="bouton bouton--rose" onClick={basculerPause}>
+              <button type="button" className="bouton bouton--principal" onClick={basculerPause}>
                 Reprendre
               </button>
               <button type="button" className="bouton bouton--fantome" onClick={relancer}>

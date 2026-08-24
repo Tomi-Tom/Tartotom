@@ -17,7 +17,7 @@
  * et cette différence est tout ce qu'il y a à comprendre du barème.
  */
 
-import type { Chaine, Livraison, Piece } from './chaine';
+import type { Chaine, Franchissement, Livraison, Piece } from './chaine';
 import {
   PRIX_POUBELLE,
   avancer,
@@ -73,6 +73,8 @@ export interface Partie {
 export interface Retour {
   partie: Partie;
   livraisons: Livraison[];
+  /** Les molettes qui viennent d'être prélevées par un moule, ce tour-ci. */
+  franchissements: Franchissement[];
   /** Renseigné le tour où le palier change, en nuit blanche. */
   nouveauPalier?: Palier;
   viesPerdues: number;
@@ -154,10 +156,10 @@ export function jeter(partie: Partie): { partie: Partie; jetee: Piece | undefine
  */
 export function jouer(partie: Partie, dt: number): Retour {
   if (partie.finie) {
-    return { partie, livraisons: [], viesPerdues: 0, vientDeFinir: false };
+    return { partie, livraisons: [], franchissements: [], viesPerdues: 0, vientDeFinir: false };
   }
 
-  const { chaine, livraisons } = avancer(partie.chaine, dt);
+  const { chaine, livraisons, franchissements } = avancer(partie.chaine, dt);
 
   let score = partie.score;
   let serie = partie.serie;
@@ -235,6 +237,7 @@ export function jouer(partie: Partie, dt: number): Retour {
       reussie: journeeFinie && !plusDeVies,
     },
     livraisons,
+    franchissements,
     ...(nouveauPalier ? { nouveauPalier } : {}),
     viesPerdues,
     vientDeFinir: finie && !partie.finie,

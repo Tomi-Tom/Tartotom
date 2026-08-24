@@ -137,7 +137,7 @@ export function Services({ carnet, aller }: Props) {
                     )}
                     <button
                       type="button"
-                      className="bouton bouton--rose"
+                      className="bouton bouton--principal"
                       disabled={!jouable}
                       onClick={() => aller({ nom: 'service', numero: s.numero })}
                       style={{ width: '100%' }}
@@ -175,7 +175,7 @@ export function Services({ carnet, aller }: Props) {
               )}
               <button
                 type="button"
-                className="bouton bouton--menthe"
+                className="bouton bouton--valide"
                 onClick={() => aller({ nom: 'nuit' })}
                 style={{ width: '100%' }}
               >

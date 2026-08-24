@@ -189,7 +189,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
             <div className="panneau-actions">
               <button
                 type="button"
-                className="bouton bouton--rose"
+                className="bouton bouton--principal"
                 onClick={() => aller({ nom: 'defi', cible: gateau })}
               >
                 Relever le défi
@@ -221,7 +221,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
                 />
                 <button
                   type="button"
-                  className="bouton bouton--menthe"
+                  className="bouton bouton--valide"
                   disabled={!propose}
                   onClick={() => {
                     if (propose) {

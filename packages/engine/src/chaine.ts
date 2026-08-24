@@ -20,11 +20,12 @@ import { semer } from './alea';
 import { tirerClient } from './clientele';
 import type { Commande } from './commande';
 import { tirerCommande } from './commande';
+import type { Critere } from './criteres';
 import { criteresDuPalier } from './criteres';
 import type { Cuisson, Decor, Finition, Forme, Garniture, Gateau, Glacage, Parfum } from './gateau';
 import { ETAGES_MAX, canoniser, gateauNu, rangerDecors } from './gateau';
 import type { Bulletin } from './note';
-import { noter } from './note';
+import { critereJuste, noter } from './note';
 import type { Palier } from './paliers';
 import { palier } from './paliers';
 import type { Poste } from './postes';
@@ -87,13 +88,43 @@ export interface Livraison {
   bulletin: Bulletin;
 }
 
+/**
+ * L'instant où un moule emporte le réglage d'une molette.
+ *
+ * C'était jusqu'ici le seul évènement important du jeu qui ne se voyait ni ne
+ * s'entendait. Toute la règle fondatrice — *le réglage appartient à la machine*
+ * — se joue à cette milliseconde-là, et le tapis n'en disait rien : le gâteau
+ * changeait de couleur au passage d'un trait invisible, et le joueur découvrait
+ * cinq secondes plus tard, dans la vitrine, que son glaçage était parti sur le
+ * mauvais moule.
+ *
+ * Le rendre explicite ne change pas une ligne de la mécanique. Cela change
+ * seulement qui la comprend.
+ */
+export interface Franchissement {
+  /** La pièce telle qu'elle est **après** le prélèvement. */
+  piece: Piece;
+  poste: Poste;
+  /** Ce qui vient d'être scellé, en clair. `null` quand le poste ne prélève rien. */
+  valeur: string | null;
+  /** Vrai si ce que la molette a donné est bien ce que la commande voulait. */
+  juste: boolean;
+}
+
 /** Combien de commandes on montre d'avance. Trois : au-delà, on ne les lit plus. */
 export const PREAVIS = 3;
 
 /** La zone dorée du four, en fraction de la traversée de la zone. */
 export const ZONE_DOREE = { debut: 0.48, fin: 0.82 } as const;
-const SEUIL_CRU = 0.28;
-const SEUIL_PALE = 0.48;
+/**
+ * Les deux autres seuils de la traversée du four, exportés parce que le tapis
+ * n'est plus le seul à les peindre : l'arc de cuisson posé sur le gâteau doit
+ * placer ses secteurs aux mêmes endroits exactement, sans quoi la jauge et la
+ * bande se contrediraient d'un ou deux pixels — et c'est précisément le genre de
+ * contradiction dont on accuse ensuite ses doigts.
+ */
+export const SEUIL_CRU = 0.28;
+export const SEUIL_PALE = 0.48;
 
 /** Ce que donne un défournement à cet instant de la cuisson. */
 export function cuissonDe(avancement: number | null): Cuisson {
@@ -331,10 +362,38 @@ function sortieDe(poste: Poste): number {
   return r.genre === 'reglage' ? r.position : r.position + r.rayon;
 }
 
-function unPas(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livraison[] } {
+/** Le critère dont un poste répond, quand il en a un. */
+const CRITERE_DU_POSTE: Partial<Record<Poste, Critere>> = {
+  moule: 'forme',
+  pate: 'etages',
+  garniture: 'garniture',
+  glacage: 'glacage',
+  finition: 'finition',
+  decor: 'decor',
+};
+
+/** Ce qu'un poste vient de sceller, en clair, pour l'annoncer à l'écran. */
+function valeurScellee(gateau: Gateau, poste: Poste): string | null {
+  switch (poste) {
+    case 'garniture':
+      return gateau.garniture === 'aucune' ? 'sans garniture' : gateau.garniture;
+    case 'glacage':
+      return gateau.glacage === 'aucun' ? 'sans glaçage' : gateau.glacage;
+    case 'finition':
+      return gateau.finition;
+    default:
+      return null;
+  }
+}
+
+function unPas(
+  chaine: Chaine,
+  dt: number,
+): { chaine: Chaine; livraisons: Livraison[]; franchissements: Franchissement[] } {
   const vitesse = 1 / chaine.palier.traversee;
   const ouverts = chaine.palier.postes;
   const livraisons: Livraison[] = [];
+  const franchissements: Franchissement[] = [];
   const restantes: Piece[] = [];
 
   for (const piece of chaine.pieces) {
@@ -342,6 +401,7 @@ function unPas(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livrai
     const apres = avant + vitesse * dt;
     let gateau = piece.gateau;
     let passes = piece.passes;
+    const scelles: Poste[] = [];
 
     for (const poste of ouverts) {
       if (passes.includes(poste)) continue;
@@ -353,10 +413,23 @@ function unPas(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livrai
           gateau = prelever(gateau, poste, chaine.reglages);
         }
         passes = [...passes, poste];
+        scelles.push(poste);
       }
     }
 
     const suivante: Piece = { ...piece, x: apres, gateau, passes };
+
+    for (const poste of scelles) {
+      const critere = CRITERE_DU_POSTE[poste];
+      // Un critère hors du palier n'est pas jugé : l'annoncer faux reprocherait
+      // au joueur une chose que la commande ne lui demande pas encore.
+      const juste =
+        critere === undefined || !piece.commande.criteres.includes(critere)
+          ? true
+          : critereJuste(critere, piece.commande.gateau, gateau);
+      franchissements.push({ piece: suivante, poste, valeur: valeurScellee(gateau, poste), juste });
+    }
+
     if (apres >= 1) {
       const fini = canoniser(suivante.gateau);
       livraisons.push({
@@ -388,7 +461,7 @@ function unPas(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livrai
     etat = remplirLaFile({ ...etat, pieces: [...etat.pieces, piece], file: etat.file.slice(1) });
   }
 
-  return { chaine: etat, livraisons };
+  return { chaine: etat, livraisons, franchissements };
 }
 
 /**
@@ -399,19 +472,24 @@ function unPas(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livrai
  * le franchir. Le découpage coûte quelques itérations et supprime la classe de
  * bogue en entier.
  */
-export function avancer(chaine: Chaine, dt: number): { chaine: Chaine; livraisons: Livraison[] } {
+export function avancer(
+  chaine: Chaine,
+  dt: number,
+): { chaine: Chaine; livraisons: Livraison[]; franchissements: Franchissement[] } {
   const PAS_MAX = 1 / 90;
   let etat = chaine;
   const livraisons: Livraison[] = [];
+  const franchissements: Franchissement[] = [];
   let reste = Math.max(0, Math.min(dt, 2));
   while (reste > 0) {
     const pas = Math.min(PAS_MAX, reste);
     const resultat = unPas(etat, pas);
     etat = resultat.chaine;
     livraisons.push(...resultat.livraisons);
+    franchissements.push(...resultat.franchissements);
     reste -= pas;
   }
-  return { chaine: etat, livraisons };
+  return { chaine: etat, livraisons, franchissements };
 }
 
 /**

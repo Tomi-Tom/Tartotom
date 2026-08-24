@@ -157,7 +157,7 @@ export function Fin({ partie, carnet, copies, suivantOuvert, onRejouer, onQuitte
         </div>
 
         {suivantOuvert && suivant && (
-          <p className="pastille pastille--menthe">
+          <p className="pastille pastille--valide">
             Service {suivant} ouvert : {service(suivant).titre}
           </p>
         )}
@@ -193,13 +193,13 @@ export function Fin({ partie, carnet, copies, suivantOuvert, onRejouer, onQuitte
           {suivant && suivantOuvert ? (
             <button
               type="button"
-              className="bouton bouton--rose"
+              className="bouton bouton--principal"
               onClick={() => aller({ nom: 'service', numero: suivant })}
             >
               Service suivant
             </button>
           ) : (
-            <button type="button" className="bouton bouton--rose" onClick={onRejouer}>
+            <button type="button" className="bouton bouton--principal" onClick={onRejouer}>
               {partie.mode === 'service' ? 'Refaire ce service' : 'Rouvrir la boutique'}
             </button>
           )}

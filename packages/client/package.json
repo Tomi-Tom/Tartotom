@@ -12,8 +12,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/baloo-2": "^5.3.0",
-    "@fontsource/nunito": "^5.3.0",
+    "@fontsource/bree-serif": "^5.3.0",
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/work-sans": "^5.3.0",
     "@tartopom/engine": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

@@ -16,9 +16,11 @@
  * six équations de contour et une palette.
  */
 
-import type { Cuisson, Decor, Finition, Gateau, Parfum, Point } from '@tartopom/engine';
+import type { Cuisson, Decor, Finition, Forme, Gateau, Parfum, Point } from '@tartopom/engine';
 import {
+  DECORS,
   GARNITURE_TEINTES,
+  MAISON,
   MOTIF_PARFUM,
   aretesDuBas,
   contour,
@@ -29,6 +31,7 @@ import {
   couleurGlacage,
   versRvb,
 } from '@tartopom/engine';
+import { POLICE_TEXTE } from './polices';
 
 export interface Cadre {
   x: number;
@@ -70,6 +73,37 @@ const GARNITURE = 0.085;
 /** De combien chaque étage rétrécit par rapport à celui du dessous. */
 const RETRAIT = 0.07;
 
+/**
+ * Le contour et son ancre, calculés une fois par forme.
+ *
+ * `contour` refait de la trigonométrie et `ancrer` balaie une grille de six
+ * cent vingt-cinq points : à soixante images par seconde, avec trois moules sur
+ * le tapis, trois cartes de commande et la file d'attente, cela faisait plus de
+ * trois cent mille opérations par image pour un résultat qui ne change jamais.
+ * Les deux ne dépendent que de la forme et du nombre de points demandés.
+ */
+const CONTOURS = new Map<string, Point[]>();
+const ANCRES = new Map<string, Point>();
+
+function contourCache(forme: Forme, points: number): Point[] {
+  const cle = `${forme}:${points}`;
+  let trouve = CONTOURS.get(cle);
+  if (!trouve) {
+    trouve = contour(forme, points);
+    CONTOURS.set(cle, trouve);
+  }
+  return trouve;
+}
+
+function ancreCache(forme: Forme, points: readonly Point[]): Point {
+  let trouve = ANCRES.get(forme);
+  if (!trouve) {
+    trouve = ancrer(points);
+    ANCRES.set(forme, trouve);
+  }
+  return trouve;
+}
+
 /** Un hasard sans état, stable pour un même couple (graine, rang). */
 function bruit(graine: number, rang: number): number {
   const x = Math.sin(graine * 127.1 + rang * 311.7) * 43758.5453;
@@ -94,12 +128,66 @@ function tracer(
 }
 
 /**
- * Un étage : la tranche, puis le dessus.
+ * La silhouette exacte d'une dalle extrudée : le dessus par le haut, la tranche
+ * par le bas, et les deux raccords verticaux là où l'un cède la place à l'autre.
+ *
+ * Naïvement, on tracerait le contour du dessus **et** celui du dessous ; le
+ * second passerait alors en travers du gâteau, puisque sa moitié supérieure est
+ * à l'intérieur de la matière. Ici l'on parcourt les arêtes dans l'ordre en
+ * prenant chacune à sa propre hauteur : quand la classe change, le point est
+ * visité deux fois, ce qui écrit le raccord vertical tout seul.
+ */
+function cheminSilhouette(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Point[],
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  hauteur: number,
+): void {
+  const n = points.length;
+  const versLeBas = (i: number): boolean => {
+    const a = points[i] as Point;
+    const b = points[(i + 1) % n] as Point;
+    return -(b.x - a.x) > 0;
+  };
+  const place = (i: number, enBas: boolean) => ({
+    x: cx + (points[i] as Point).x * rx,
+    y: cy + (points[i] as Point).y * ry + (enBas ? hauteur : 0),
+  });
+
+  ctx.beginPath();
+  for (let i = 0; i < n; i += 1) {
+    const enBas = versLeBas(i);
+    const a = place(i, enBas);
+    const b = place((i + 1) % n, enBas);
+    if (i === 0) ctx.moveTo(a.x, a.y);
+    else ctx.lineTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Un étage : la tranche, puis le dessus, puis **le trait**.
  *
  * La tranche et le dessous sont peints en deux appels séparés plutôt qu'en un
  * seul chemin. Avec la règle de remplissage par défaut, deux sous-chemins de
  * sens opposés se soustraient l'un l'autre, et l'on obtiendrait un trou au
  * milieu de l'étage sans jamais comprendre pourquoi.
+ *
+ * ── Le trait, et pourquoi il n'était pas là ───────────────────────────────
+ *
+ * Un gâteau roulait sur le tapis **sans aucun contour**. Une mie vanille
+ * `#f7e2ad` sur le halo de la vitrine `#f6ecd9` donne **1,09:1** : à cette
+ * distance-là, le gâteau n'est pas discret, il est absent. Et aucun fond ne
+ * peut sauver huit parfums dont la luminance va de 9 % à 77 % — assombrir la
+ * scène pour la vanille perdrait le chocolat.
+ *
+ * La lisibilité passe donc par le **trait**, jamais par le fond. Cerné d'encre,
+ * le même gâteau vanille est à 13,4:1 sur son propre contour, le chocolat aussi,
+ * et le registre y gagne : un objet cerné est un objet dessiné, pas un rendu.
  */
 function dessinerDalle(
   ctx: CanvasRenderingContext2D,
@@ -111,6 +199,7 @@ function dessinerDalle(
   hauteur: number,
   couleurDessus: string,
   couleurTranche: string,
+  trait = 0,
 ): void {
   ctx.fillStyle = couleurTranche;
 
@@ -136,6 +225,23 @@ function dessinerDalle(
   tracer(ctx, points, cx, cy, rx, ry);
   ctx.fillStyle = couleurDessus;
   ctx.fill();
+
+  if (trait > 0) {
+    ctx.save();
+    ctx.strokeStyle = MAISON.encre;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = trait;
+    cheminSilhouette(ctx, points, cx, cy, rx, ry, hauteur);
+    ctx.stroke();
+    // Le rim du dessus : c'est lui qui sépare un étage du suivant. Plus fin et
+    // plus doux que la silhouette, sans quoi la pile se lit comme un grillage.
+    ctx.globalAlpha *= 0.5;
+    ctx.lineWidth = trait * 0.8;
+    ctx.beginPath();
+    tracer(ctx, points, cx, cy, rx, ry);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /**
@@ -159,7 +265,7 @@ function ecrireMotif(
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.round(taille)}px "Baloo 2", system-ui, sans-serif`;
+  ctx.font = `600 ${Math.round(taille)}px ${POLICE_TEXTE}`;
   ctx.fillStyle = clair ? 'rgba(40,24,32,0.62)' : 'rgba(255,255,255,0.78)';
   ctx.fillText(signe, x, y);
   ctx.restore();
@@ -174,77 +280,368 @@ function onduler(points: readonly Point[], amplitude: number): Point[] {
 }
 
 /**
- * Des positions sur le dessus du gâteau, dedans à coup sûr.
+ * Des positions sur le dessus du gâteau, dedans à coup sûr — **motif compris**.
  *
- * La spirale d'angle d'or répartit sans grumeaux et sans tirage au sort ; on ne
- * garde que les points que `dedans` accepte, ce qui suffit à ne rien laisser
- * dépasser d'une étoile ou d'un trèfle.
+ * La spirale d'angle d'or répartit sans grumeaux et sans tirage au sort. Mais
+ * n'accepter un emplacement que si son *centre* tombe dans le contour ne suffit
+ * pas : sur la lune, des perles se posaient à cheval sur la lèvre intérieure du
+ * croissant et pendaient dans le vide. `marge` est la demi-taille du motif,
+ * ramenée au repère unité ; on exige que les huit voisins à cette distance
+ * soient dedans eux aussi.
+ *
+ * Le budget d'essais est large, parce qu'une forme concave rejette beaucoup :
+ * avec l'ancien budget, une lune rendait douze places sur seize demandées, donc
+ * un quart de décor en moins que le même gâteau rond, sans que rien ne le dise.
  */
-function semerDessus(points: readonly Point[], combien: number, graine: number): Point[] {
+export function semerDessus(
+  points: readonly Point[],
+  combien: number,
+  graine: number,
+  marge = 0,
+): Point[] {
   const or = Math.PI * (3 - Math.sqrt(5));
-  const places: Point[] = [];
-  for (let i = 0; places.length < combien && i < combien * 12; i += 1) {
-    const rayon = 0.82 * Math.sqrt((i + 0.6) / (combien * 1.35));
+  const voisins: [number, number][] =
+    marge <= 0
+      ? [[0, 0]]
+      : [
+          [0, 0],
+          [marge, 0],
+          [-marge, 0],
+          [0, marge],
+          [0, -marge],
+          [marge * 0.71, marge * 0.71],
+          [-marge * 0.71, marge * 0.71],
+          [marge * 0.71, -marge * 0.71],
+          [-marge * 0.71, -marge * 0.71],
+        ];
+
+  // On balaie le disque **une fois**, entièrement, puis on garde. L'ancienne
+  // version liait le rayon au nombre demandé, si bien qu'en insistant elle
+  // s'éloignait du gâteau au lieu d'y chercher : sur la lune, cinq places
+  // demandées en rendaient trois, et personne ne le voyait.
+  const budget = Math.max(120, combien * 60);
+  const valides: Point[] = [];
+  for (let i = 0; i < budget; i += 1) {
+    const rayon = 0.86 * Math.sqrt((i + 0.5) / budget);
     const angle = i * or + graine * 0.618;
     const p = { x: Math.cos(angle) * rayon, y: Math.sin(angle) * rayon };
-    if (dedans(points, p.x, p.y)) places.push(p);
+    if (voisins.every(([dx, dy]) => dedans(points, p.x + dx, p.y + dy))) valides.push(p);
+  }
+
+  if (valides.length <= combien) return valides;
+
+  // Un point sur k, pour rester réparti : prendre les premiers les tasserait
+  // tous au centre, puisque la spirale part du milieu.
+  const pas = valides.length / combien;
+  return Array.from({ length: combien }, (_, i) => valides[Math.floor(i * pas)] as Point);
+}
+
+/**
+ * Le point le plus « à l'intérieur » d'un contour, où planter un objet unique.
+ *
+ * La cerise et la bougie étaient posées au centre du repère. Or le centre d'un
+ * croissant est **dans son trou** : sur la lune, les deux flottaient au-dessus
+ * du vide, exactement à l'ouverture du C. Les six autres formes s'en tiraient
+ * par chance, pas par construction.
+ *
+ * On cherche donc le pôle d'inaccessibilité : parmi les points d'une grille qui
+ * sont dedans, celui dont la distance au bord est la plus grande. Sur le
+ * croissant il tombe au milieu du bras épais, ce qui est exactement l'endroit
+ * où l'on planterait une bougie.
+ */
+export function ancrer(points: readonly Point[]): Point {
+  let meilleur = { x: 0, y: 0 };
+  let meilleureDistance = -1;
+  const PAS = 24;
+
+  for (let i = 0; i <= PAS; i += 1) {
+    for (let j = 0; j <= PAS; j += 1) {
+      const x = -1 + (2 * i) / PAS;
+      const y = -1 + (2 * j) / PAS;
+      if (!dedans(points, x, y)) continue;
+      let plusProche = Number.POSITIVE_INFINITY;
+      for (const p of points) {
+        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d < plusProche) plusProche = d;
+      }
+      if (plusProche > meilleureDistance) {
+        meilleureDistance = plusProche;
+        meilleur = { x, y };
+      }
+    }
+  }
+  return meilleur;
+}
+
+/**
+ * Le tour du gâteau, à quelques pas réguliers.
+ *
+ * C'est le registre qui manquait : cinq décors sur huit étaient « quelques
+ * petites choses semées par la même spirale », si bien qu'à la taille d'une
+ * carte de commande il fallait compter des taches pour les distinguer. Un décor
+ * qui suit le contour change la **silhouette** et non la texture — c'est la
+ * seule information qui survive à quarante pixels, et cela fait enfin travailler
+ * les huit moules dans le décor.
+ */
+export function surLeTour(
+  points: readonly Point[],
+  combien: number,
+  ancre: Point,
+  rentre = 0.13,
+): Point[] {
+  const places: Point[] = [];
+  for (let i = 0; i < combien; i += 1) {
+    const rang = Math.floor((i * points.length) / combien);
+    const ici = points[rang];
+    const avant = points[(rang - 1 + points.length) % points.length];
+    const apres = points[(rang + 1) % points.length];
+    if (!ici || !avant || !apres) continue;
+
+    // On rentre le long de la **normale locale**, jamais vers le centre du
+    // repère : sur un croissant, le centre est dans le trou, et ramener les
+    // perles vers lui les posait dans le vide.
+    const dx = apres.x - avant.x;
+    const dy = apres.y - avant.y;
+    const norme = Math.hypot(dx, dy) || 1;
+    const dehors = { x: dy / norme, y: -dx / norme };
+
+    let pose: Point | null = null;
+    for (const profondeur of [rentre, rentre * 1.6, rentre * 2.4]) {
+      const essai = { x: ici.x - dehors.x * profondeur, y: ici.y - dehors.y * profondeur };
+      if (dedans(points, essai.x, essai.y)) {
+        pose = essai;
+        break;
+      }
+    }
+
+    // Aux deux pointes d'un croissant, la matière est plus fine que la perle :
+    // aucune profondeur ne marche, et il n'y a rien à y poser. On glisse alors
+    // vers l'ancre jusqu'à retomber dans la pâte, ce qui range la perle sur le
+    // corps du croissant — le seul endroit où elle tiendrait vraiment.
+    if (!pose) {
+      for (const part of [0.25, 0.45, 0.7, 1]) {
+        const essai = {
+          x: ici.x + (ancre.x - ici.x) * part,
+          y: ici.y + (ancre.y - ici.y) * part,
+        };
+        if (dedans(points, essai.x, essai.y)) {
+          pose = essai;
+          break;
+        }
+      }
+    }
+    places.push(pose ?? ancre);
   }
   return places;
 }
 
+/** Le liseré qui fait tenir un décor sur n'importe quel glaçage. */
+function cerner(ctx: CanvasRenderingContext2D, clair: boolean, epaisseur: number): void {
+  ctx.strokeStyle = clair ? 'rgba(110,80,70,0.45)' : 'rgba(255,244,232,0.42)';
+  ctx.lineWidth = Math.max(0.6, epaisseur);
+  ctx.stroke();
+}
+
 function dessinerCerise(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.fillStyle = 'rgba(90,60,50,0.20)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * 0.45, r * 0.95, r * 0.34, 0, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.strokeStyle = '#4a7a2c';
-  ctx.lineWidth = Math.max(1, r * 0.22);
+  ctx.lineWidth = Math.max(1, r * 0.24);
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(x, y - r * 0.6);
-  ctx.quadraticCurveTo(x + r * 0.9, y - r * 2.2, x + r * 0.2, y - r * 2.6);
+  ctx.quadraticCurveTo(x + r * 0.9, y - r * 2.1, x + r * 0.2, y - r * 2.4);
   ctx.stroke();
 
-  ctx.fillStyle = '#d9203c';
+  ctx.fillStyle = '#cf1533';
   ctx.beginPath();
   ctx.arc(x, y - r * 0.5, r, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  cerner(ctx, false, r * 0.16);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
   ctx.beginPath();
-  ctx.arc(x - r * 0.32, y - r * 0.85, r * 0.28, 0, Math.PI * 2);
+  ctx.arc(x - r * 0.34, y - r * 0.88, r * 0.26, 0, Math.PI * 2);
   ctx.fill();
 }
+/** Ce que la cerise occupe au-dessus de son point d'ancrage, en unités de `petit`. */
+const HAUTEUR_CERISE = 2.4 * 2.2;
 
 function dessinerCoeurSucre(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  ctx.fillStyle = 'rgba(90,50,60,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + r * 0.95, r * 0.9, r * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#f5325f';
   ctx.beginPath();
   ctx.moveTo(x, y + r * 0.9);
   ctx.bezierCurveTo(x - r * 1.5, y - r * 0.2, x - r * 0.5, y - r * 1.2, x, y - r * 0.35);
   ctx.bezierCurveTo(x + r * 0.5, y - r * 1.2, x + r * 1.5, y - r * 0.2, x, y + r * 0.9);
   ctx.fill();
-}
-
-function dessinerBougie(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  const h = r * 4.2;
-  ctx.fillStyle = '#f6f1e4';
-  ctx.fillRect(x - r * 0.42, y - h, r * 0.84, h);
-  ctx.fillStyle = '#ef8fb4';
-  for (let i = 0; i < 3; i += 1) {
-    ctx.fillRect(x - r * 0.42, y - h + h * (0.18 + i * 0.3), r * 0.84, h * 0.09);
-  }
-  ctx.strokeStyle = '#5a4a3a';
-  ctx.lineWidth = Math.max(0.8, r * 0.16);
-  ctx.beginPath();
-  ctx.moveTo(x, y - h);
-  ctx.lineTo(x, y - h - r * 0.5);
+  ctx.strokeStyle = 'rgba(150,32,72,0.5)';
+  ctx.lineWidth = Math.max(0.7, r * 0.22);
   ctx.stroke();
 
-  ctx.fillStyle = '#f2b544';
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.beginPath();
-  ctx.ellipse(x, y - h - r * 1.15, r * 0.5, r * 0.85, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff0b8';
-  ctx.beginPath();
-  ctx.ellipse(x, y - h - r * 1.05, r * 0.24, r * 0.45, 0, 0, Math.PI * 2);
+  ctx.arc(x - r * 0.4, y - r * 0.3, r * 0.22, 0, Math.PI * 2);
   ctx.fill();
 }
 
-const TEINTES_VERMICELLES = ['#ff7aa2', '#ffd166', '#6ed6b0', '#8fb8ff', '#fff3d6'];
+/**
+ * Une écaille de chocolat.
+ *
+ * L'ancienne version traçait six arcs de cercle **au trait**, c'est-à-dire six
+ * glyphes en C posés à plat : à grande taille on lisait des lettres, à petite
+ * des virgules sales. Un copeau est une écaille pleine, roulée à un bout, avec
+ * une face claire là où la lame a raclé.
+ */
+function dessinerCopeau(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  p: number,
+  angle: number,
+): void {
+  // Épais et peu allongé : à l'essai, une écaille fine et longue redevient une
+  // brindille dès qu'on l'aplatit pour la perspective — c'est le rapport
+  // longueur sur épaisseur qui décide, pas le tracé.
+  const L = p * 1.65;
+  const E = p * 0.98;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(1, APLATI + 0.55);
+
+  ctx.fillStyle = '#5a3320';
+  ctx.beginPath();
+  ctx.moveTo(-L, 0);
+  ctx.quadraticCurveTo(0, -E * 1.7, L, -E * 0.2);
+  ctx.quadraticCurveTo(0, E * 1.2, -L, 0);
+  ctx.closePath();
+  ctx.fill();
+  cerner(ctx, false, p * 0.2);
+
+  ctx.fillStyle = '#9c6440';
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.88, -E * 0.12);
+  ctx.quadraticCurveTo(0, -E * 1.5, L * 0.88, -E * 0.28);
+  ctx.quadraticCurveTo(0, -E * 0.72, -L * 0.88, -E * 0.12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#3f2114';
+  ctx.beginPath();
+  ctx.ellipse(L * 0.78, -E * 0.24, E * 0.5, E * 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Une bougie qu'on voit.
+ *
+ * L'ancienne faisait 0,063 rayon de large : deux pixels sur un gâteau de
+ * quatre-vingt-dix, et ses trois bandes roses tombaient sous le sous-pixel. Une
+ * bougie courte et large se lit à quarante pixels ; une bougie fine et haute,
+ * jamais.
+ */
+function dessinerBougie(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  const l = r * 1.55;
+  const h = r * 2.9;
+
+  ctx.fillStyle = 'rgba(90,60,50,0.20)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, l * 0.75, l * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x - l / 2, y - h, l, h, l * 0.22);
+  ctx.fillStyle = '#fff6e6';
+  ctx.fill();
+  cerner(ctx, true, r * 0.14);
+  ctx.clip();
+  ctx.fillStyle = '#e3d3ba';
+  ctx.fillRect(x - l / 2, y - h, l * 0.3, h);
+  ctx.fillStyle = '#ef5f92';
+  for (let i = 0; i < 3; i += 1) {
+    const by = y - h + h * (0.2 + i * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(x - l, by);
+    ctx.lineTo(x + l, by - l * 0.36);
+    ctx.lineTo(x + l, by - l * 0.36 + h * 0.13);
+    ctx.lineTo(x - l, by + h * 0.13);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = '#4a3427';
+  ctx.lineWidth = Math.max(0.9, r * 0.17);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y - h);
+  ctx.quadraticCurveTo(x + r * 0.18, y - h - r * 0.35, x - r * 0.05, y - h - r * 0.6);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(247,180,60,0.20)';
+  ctx.beginPath();
+  ctx.arc(x, y - h - r * 1.3, r * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  const flamme = (echelle: number, couleur: string) => {
+    ctx.fillStyle = couleur;
+    ctx.beginPath();
+    ctx.moveTo(x, y - h - r * 2.4 * echelle - r * 0.6);
+    ctx.quadraticCurveTo(x + r * 0.75 * echelle, y - h - r * 0.9, x, y - h - r * 0.55);
+    ctx.quadraticCurveTo(x - r * 0.75 * echelle, y - h - r * 0.9, x, y - h - r * 2.4 * echelle - r * 0.6);
+    ctx.fill();
+  };
+  flamme(1, '#f79b2e');
+  flamme(0.52, '#fff0ae');
+}
+/** Ce que la bougie occupe au-dessus de son point d'ancrage, en unités de `petit`. */
+const HAUTEUR_BOUGIE = 2.2 * (2.9 + 3.0);
+
+const TEINTES_VERMICELLES = ['#ff5f92', '#f2a51e', '#3fae89', '#5b86d6', '#fff3d6'];
+
+/**
+ * De quoi chaque décor est fait, déclaré une fois.
+ *
+ * Sert à deux choses : à ce qu'un test puisse vérifier qu'aucun décor ne
+ * disparaît sur un glaçage — quatre le faisaient, dont les perles crème sur un
+ * glaçage vanille — et à ce que les huit se distinguent les uns des autres même
+ * une fois la couleur retirée. Un décor est noté ; un décor qu'on ne voit pas
+ * coûte donc des points sur une chose que le joueur ne pouvait pas lire.
+ *
+ * `cerne` dit que le dessin porte un liseré de valeur opposée : c'est ce qui le
+ * fait tenir sur n'importe quel fond, et cela dispense du contraste direct.
+ *
+ * `signal` est la couleur du décor **réduit à un pixel** — sa particule. C'est
+ * presque toujours `principale`, et la seule exception dit quelque chose de
+ * juste : la matière d'une bougie est sa cire, mais ce qu'on voit d'une bougie
+ * est sa flamme. La cire est à trois unités d'écart des perles ; la flamme est à
+ * deux cent trente.
+ */
+export const MATIERE_DECOR: Record<
+  Decor,
+  { principale: string; signal: string; cerne: boolean; registre: string }
+> = {
+  vermicelles: { principale: '#ff5f92', signal: '#ff5f92', cerne: true, registre: 'semis' },
+  pepites: { principale: '#33200f', signal: '#33200f', cerne: true, registre: 'semis' },
+  cerise: { principale: '#cf1533', signal: '#cf1533', cerne: true, registre: 'unique' },
+  noisettes: { principale: '#e9c07c', signal: '#e9c07c', cerne: true, registre: 'semis' },
+  perles: { principale: '#fdf6e6', signal: '#fdf6e6', cerne: true, registre: 'tour' },
+  // La face roulée, et non le dos de l'écaille : c'est la surface claire qui
+  // fait qu'on reconnaît un copeau, et c'est ce qui le sépare d'une pépite —
+  // deux bruns sombres ne se distinguent ni en pastille ni en particule.
+  copeaux: { principale: '#9c6440', signal: '#9c6440', cerne: true, registre: 'semis' },
+  coeurs: { principale: '#f5325f', signal: '#f5325f', cerne: true, registre: 'semis' },
+  bougie: { principale: '#fff6e6', signal: '#ffb02e', cerne: true, registre: 'unique' },
+};
 
 function dessinerDecor(
   ctx: CanvasRenderingContext2D,
@@ -256,94 +653,130 @@ function dessinerDecor(
   points: readonly Point[],
   echelle: number,
   graine: number,
+  ancre: Point,
 ): void {
-  const petit = Math.max(1.1, echelle * 0.05);
+  // Une taille plancher, et une pente plus raide : à la taille d'une carte de
+  // commande, l'ancienne formule donnait des motifs d'un pixel et demi — de la
+  // poussière, sur le seul écran où le décor doit être lu.
+  const petit = Math.max(2.2, echelle * 0.062);
+  const enX = (p: Point) => cx + p.x * rx;
+  const enY = (p: Point) => cy + p.y * ry;
 
   switch (decor) {
     case 'vermicelles': {
-      const places = semerDessus(points, 18, graine);
+      const places = semerDessus(points, 12, graine, (petit * 1.6) / Math.max(1, rx));
       ctx.lineCap = 'round';
-      ctx.lineWidth = petit * 0.85;
       places.forEach((p, i) => {
         const angle = bruit(graine, i) * Math.PI;
-        const l = petit * 1.6;
-        const x = cx + p.x * rx;
-        const y = cy + p.y * ry;
-        ctx.strokeStyle = TEINTES_VERMICELLES[i % TEINTES_VERMICELLES.length] as string;
+        const l = petit * 1.5;
+        const x = enX(p);
+        const y = enY(p);
         ctx.beginPath();
         ctx.moveTo(x - Math.cos(angle) * l, y - Math.sin(angle) * l * APLATI);
         ctx.lineTo(x + Math.cos(angle) * l, y + Math.sin(angle) * l * APLATI);
+        ctx.strokeStyle = 'rgba(110,80,70,0.4)';
+        ctx.lineWidth = petit * 1.35;
+        ctx.stroke();
+        ctx.strokeStyle = TEINTES_VERMICELLES[i % TEINTES_VERMICELLES.length] as string;
+        ctx.lineWidth = petit * 0.95;
         ctx.stroke();
       });
       break;
     }
+
     case 'pepites': {
-      ctx.fillStyle = '#4a2b1b';
-      for (const p of semerDessus(points, 14, graine + 3)) {
+      // Une goutte à base plate, presque noire : c'est la seule famille
+      // franchement sombre du catalogue, et elle doit le rester même en gris.
+      for (const p of semerDessus(points, 9, graine, (petit * 1.2) / Math.max(1, rx))) {
+        const x = enX(p);
+        const y = enY(p);
+        ctx.fillStyle = '#33200f';
         ctx.beginPath();
-        ctx.ellipse(cx + p.x * rx, cy + p.y * ry, petit * 0.9, petit * 0.7, 0, 0, Math.PI * 2);
+        ctx.moveTo(x, y - petit * 1.15);
+        ctx.quadraticCurveTo(x + petit * 0.95, y + petit * 0.2, x + petit * 0.6, y + petit * 0.6);
+        ctx.quadraticCurveTo(x, y + petit * 0.9, x - petit * 0.6, y + petit * 0.6);
+        ctx.quadraticCurveTo(x - petit * 0.95, y + petit * 0.2, x, y - petit * 1.15);
         ctx.fill();
+        cerner(ctx, false, petit * 0.2);
       }
       break;
     }
+
     case 'cerise':
-      dessinerCerise(ctx, cx, cy - ry * 0.12, petit * 2.1);
+      dessinerCerise(ctx, enX(ancre), enY(ancre), petit * 2.2);
       break;
+
     case 'noisettes': {
-      const places = semerDessus(points, 7, graine + 11);
+      // Dorée et non brune : sans cela, pépites et noisettes ne diffèrent qu'en
+      // taille une fois la couleur retirée, ce qui rend le décor illisible à qui
+      // ne distingue pas les teintes.
+      const places = semerDessus(points, 6, graine, (petit * 1.8) / Math.max(1, rx));
       places.forEach((p, i) => {
-        const x = cx + p.x * rx;
-        const y = cy + p.y * ry;
-        ctx.fillStyle = '#a9713c';
+        const x = enX(p);
+        const y = enY(p);
+        const angle = bruit(graine, i) * Math.PI;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.scale(1, APLATI + 0.55);
+        ctx.fillStyle = '#e9c07c';
         ctx.beginPath();
-        ctx.ellipse(x, y, petit * 1.5, petit * 1.2, bruit(graine, i) * Math.PI, 0, Math.PI * 2);
+        ctx.moveTo(-petit * 1.2, 0);
+        ctx.quadraticCurveTo(0, -petit * 1.15, petit * 1.35, -petit * 0.12);
+        ctx.quadraticCurveTo(0, petit * 1.15, -petit * 1.2, 0);
+        ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#c9925c';
+        // Un liseré clair, et non brun : sur un glaçage chocolat, un contour
+        // brun sur une amande dorée ne se voit pas, et le décor disparaît.
+        ctx.strokeStyle = 'rgba(255,244,232,0.5)';
+        ctx.lineWidth = Math.max(0.7, petit * 0.26);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(154,101,52,0.75)';
+        ctx.lineWidth = Math.max(0.6, petit * 0.18);
         ctx.beginPath();
-        ctx.ellipse(x - petit * 0.35, y - petit * 0.35, petit * 0.55, petit * 0.4, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(-petit * 0.95, 0);
+        ctx.quadraticCurveTo(0, -petit * 0.22, petit * 1.1, -petit * 0.1);
+        ctx.stroke();
+        ctx.restore();
       });
       break;
     }
+
     case 'perles': {
-      for (const p of semerDessus(points, 16, graine + 5)) {
-        const x = cx + p.x * rx;
-        const y = cy + p.y * ry;
+      // Le seul décor qui suit le contour : il change la silhouette du gâteau,
+      // et c'est la seule information qui survive à quarante pixels.
+      for (const p of surLeTour(points, 12, ancre)) {
+        const x = enX(p);
+        const y = enY(p);
         ctx.fillStyle = '#fdf6e6';
         ctx.beginPath();
-        ctx.arc(x, y, petit, 0, Math.PI * 2);
+        ctx.arc(x, y, petit * 1.05, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        cerner(ctx, true, petit * 0.24);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.beginPath();
-        ctx.arc(x - petit * 0.3, y - petit * 0.3, petit * 0.35, 0, Math.PI * 2);
+        ctx.arc(x - petit * 0.32, y - petit * 0.32, petit * 0.34, 0, Math.PI * 2);
         ctx.fill();
       }
       break;
     }
+
     case 'copeaux': {
-      const places = semerDessus(points, 6, graine + 7);
-      ctx.strokeStyle = '#5c3520';
-      ctx.lineWidth = petit * 1.1;
-      ctx.lineCap = 'round';
+      const places = semerDessus(points, 5, graine, (petit * 2) / Math.max(1, rx));
       places.forEach((p, i) => {
-        const x = cx + p.x * rx;
-        const y = cy + p.y * ry;
-        const a = bruit(graine, i + 40) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.arc(x, y, petit * 1.6, a, a + Math.PI * 1.25);
-        ctx.stroke();
+        dessinerCopeau(ctx, enX(p), enY(p), petit, bruit(graine, i + 40) * Math.PI);
       });
       break;
     }
+
     case 'coeurs': {
-      ctx.fillStyle = '#ff5f8d';
-      for (const p of semerDessus(points, 7, graine + 13)) {
-        dessinerCoeurSucre(ctx, cx + p.x * rx, cy + p.y * ry, petit * 1.25);
-      }
+      const places = semerDessus(points, 6, graine, (petit * 1.9) / Math.max(1, rx));
+      for (const p of places) dessinerCoeurSucre(ctx, enX(p), enY(p), petit * 1.7);
       break;
     }
+
     case 'bougie':
-      dessinerBougie(ctx, cx, cy - ry * 0.05, petit * 1.5);
+      dessinerBougie(ctx, enX(ancre), enY(ancre), petit * 2.2);
       break;
   }
 }
@@ -359,6 +792,21 @@ const ORDRE_DECORS: Decor[] = [
   'cerise',
   'bougie',
 ];
+
+/**
+ * Ce qui se dresse au-dessus de la pâte, en fraction de rayon.
+ *
+ * `petit` vaut environ 0,062 rayon ; chaque décor haut déclare sa hauteur en
+ * unités de `petit`, et c'est cette déclaration qui fait autorité — pas une
+ * constante recopiée à côté du dessin, qui dérive au premier ajustement.
+ */
+function hauteurDressee(gateau: Gateau): number {
+  const parPetit = 0.062;
+  let haut = 0.08;
+  if (gateau.decors.includes('cerise')) haut = Math.max(haut, HAUTEUR_CERISE * parPetit);
+  if (gateau.decors.includes('bougie')) haut = Math.max(haut, HAUTEUR_BOUGIE * parPetit);
+  return haut + (gateau.glacage === 'aucun' ? 0 : 0.08);
+}
 
 interface Mesures {
   rayon: number;
@@ -383,7 +831,13 @@ function mesurer(gateau: Gateau, cadre: Cadre): Mesures {
   const n = Math.max(gateau.couches.length, 1);
   const garnitures = gateau.garniture !== 'aucune' ? Math.max(0, n - 1) : 0;
   const pile = n * ETAGE + garnitures * GARNITURE;
-  const dresse = gateau.decors.includes('bougie') ? 0.8 : gateau.decors.includes('cerise') ? 0.3 : 0.08;
+
+  // La place réservée au-dessus du gâteau se **déduit** de ce que les décors
+  // occupent réellement, au lieu d'être devinée. Les deux constantes écrites à
+  // la main se trompaient dans les deux sens : elles gaspillaient treize pour
+  // cent de la hauteur utile pour une bougie, et en manquaient pour une cerise,
+  // dont la queue touchait le bord du cadre dès que la place était comptée.
+  const dresse = hauteurDressee(gateau);
   const hauteurUnites = APLATI * 2 + pile + dresse + 0.14;
   const largeurUnites = 2.2;
 
@@ -439,10 +893,13 @@ export function dessinerGateau(
   options: OptionsGateau = {},
 ): void {
   const nbPoints = options.points ?? 72;
-  const points = contour(gateau.forme, nbPoints);
+  const points = contourCache(gateau.forme, nbPoints);
   const m = mesurer(gateau, cadre);
   const cx = cadre.x + cadre.largeur / 2;
   const graine = gateau.forme.length * 7 + gateau.couches.length * 13 + gateau.decors.length * 3;
+  // Un trait qui ne descend jamais sous le pixel et demi : en dessous, un
+  // navigateur l'étale sur deux rangées de sous-pixels et il vire au gris.
+  const trait = Math.max(1.2, m.rayon * 0.03);
 
   ctx.save();
   if (options.opacite !== undefined) ctx.globalAlpha *= options.opacite;
@@ -477,7 +934,7 @@ export function dessinerGateau(
     const ry = m.rayon * APLATI;
     const hauteur = m.rayon * 0.26;
     const cy = m.cyBas - hauteur;
-    dessinerDalle(ctx, points, cx, cy, m.rayon, ry, hauteur, '#aeb9c1', '#6d7a83');
+    dessinerDalle(ctx, points, cx, cy, m.rayon, ry, hauteur, '#aeb9c1', '#6d7a83', trait);
     // Le fond du moule : plus sombre, mais pas noir — un moule noir se lit
     // comme un trou dans le tapis, et l'on croit que le rendu a échoué.
     ctx.beginPath();
@@ -509,7 +966,7 @@ export function dessinerGateau(
     const ry = rx * APLATI;
     const hauteur = ETAGE * m.rayon;
     y -= hauteur;
-    dessinerDalle(ctx, points, cx, y, rx, ry, hauteur, teintes.mie, teintes.croute);
+    dessinerDalle(ctx, points, cx, y, rx, ry, hauteur, teintes.mie, teintes.croute, trait);
     if (options.motifs) {
       ecrireMotif(ctx, MOTIF_PARFUM[parfum], cx, y + hauteur * 0.62, hauteur * 0.62, teintes.croute);
     }
@@ -520,7 +977,7 @@ export function dessinerGateau(
       const hg = GARNITURE * m.rayon;
       y -= hg;
       const couleur = GARNITURE_TEINTES[gateau.garniture];
-      dessinerDalle(ctx, points, cx, y, rxG, ryG, hg, nuancer(couleur, 0.12), nuancer(couleur, -0.15));
+      dessinerDalle(ctx, points, cx, y, rxG, ryG, hg, nuancer(couleur, 0.12), nuancer(couleur, -0.15), trait);
     }
   }
 
@@ -566,6 +1023,7 @@ export function dessinerGateau(
       epaisseur,
       teinteGlacage,
       nuancer(teinteGlacage, -0.14),
+      trait,
     );
     y -= epaisseur;
 
@@ -598,12 +1056,67 @@ export function dessinerGateau(
   const echelle = m.rayon;
   const rxDecor = teinteGlacage ? rxHaut * 0.94 : rxHaut * 0.9;
   const ryDecor = rxDecor * APLATI;
+
+  // Le point où planter ce qui est unique. La cerise s'écarte quand une bougie
+  // occupe déjà l'ancre : sans cela, les deux visaient le même endroit et la
+  // bougie sortait du milieu de la cerise comme une aiguille — on ne voyait
+  // plus qu'un objet, et rien ne disait qu'on avait bien posé les deux.
+  const ancre = ancreCache(gateau.forme, points);
+  const ancreCerise = gateau.decors.includes('bougie')
+    ? { x: ancre.x + 0.42, y: ancre.y + 0.1 }
+    : ancre;
+  const cerisePlacee = dedans(points, ancreCerise.x, ancreCerise.y) ? ancreCerise : ancre;
+
   for (const decor of ORDRE_DECORS) {
     if (!gateau.decors.includes(decor)) continue;
-    dessinerDecor(ctx, decor, cx, y, rxDecor, ryDecor, points, echelle, graine + decor.length);
+    // Une graine par décor, prise sur son rang dans le catalogue. Les longueurs
+    // des noms se recoupaient — « vermicelles » et « perles + 5 » donnaient le
+    // même décalage — si bien que les perles se posaient exactement sur les
+    // vermicelles au lieu de combler les vides.
+    const grainePropre = graine + DECORS.indexOf(decor) * 37;
+    dessinerDecor(
+      ctx,
+      decor,
+      cx,
+      y,
+      rxDecor,
+      ryDecor,
+      points,
+      echelle,
+      grainePropre,
+      decor === 'cerise' ? cerisePlacee : ancre,
+    );
   }
 
   ctx.restore();
+}
+
+/**
+ * Le décor tout seul, à la taille d'une pastille de bouton.
+ *
+ * Les boutons du poste Décor ne montraient qu'un aplat de la teinte tabulée, où
+ * pépites et copeaux, vermicelles et cœurs, perles et bougie formaient trois
+ * paires de jumelles : le pupitre ne renseignait que par son texte, et surtout
+ * **il ne ressemblait pas à ce qu'il posait**. Poser une bougie sans savoir à
+ * quoi ressemble une bougie est exactement le genre de chose qu'on n'apprend
+ * jamais en jouant.
+ *
+ * On peint donc le vrai décor, avec le vrai code, sur un disque nu : ce que le
+ * bouton montre est ce que le gâteau recevra, par construction.
+ */
+export function dessinerVignetteDecor(
+  ctx: CanvasRenderingContext2D,
+  decor: Decor,
+  taille: number,
+): void {
+  ctx.clearRect(0, 0, taille, taille);
+  const points = contourCache('rond', 40);
+  const r = taille * 0.44;
+  const cy = taille * 0.56;
+  dessinerDecor(ctx, decor, taille / 2, cy, r, r * APLATI, points, taille * 1.15, 7, {
+    x: 0,
+    y: 0,
+  });
 }
 
 /** Une pastille de couleur, pour les boutons de parfum et les listes du carnet. */

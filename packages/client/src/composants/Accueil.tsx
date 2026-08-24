@@ -59,7 +59,7 @@ export function Accueil({ carnet, reglages, aller }: Props) {
       <div className="barre">
         <LienHub />
         <span style={{ display: 'flex', gap: 6 }}>
-          <span className="pastille pastille--or">
+          <span className="pastille pastille--laiton">
             ★ {etoiles.obtenues}/{etoiles.sur}
           </span>
           <span className="pastille">
@@ -74,12 +74,18 @@ export function Accueil({ carnet, reglages, aller }: Props) {
           <p>La chaîne de pâtisserie où le gâteau ne vous attend pas</p>
         </div>
 
+        {/*
+          La devanture est **allumée** : c'est la loi de l'identité, tout ce qui
+          se regarde est de la vitrine. Le bouton portait un `background: none`
+          en ligne, qui effaçait le dégradé de la classe et laissait le gâteau
+          flotter sur le bois — joli par accident, mais faux par principe, et
+          surtout privé du seul contraste qui fait ressortir un chocolat.
+        */}
         <button
           type="button"
           className="vitrine-accueil"
           onClick={() => setRang((r) => r + 1)}
           title="Voir une autre recette de la maison"
-          style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer' }}
         >
           {recette && (
             <VignetteGateau gateau={recette.gateau} assiette ombre points={96} motifs={reglages.motifs} />
@@ -94,7 +100,7 @@ export function Accueil({ carnet, reglages, aller }: Props) {
         <nav className="menu" aria-label="Modes de jeu">
           <button
             type="button"
-            className="bouton bouton--rose mode-carte"
+            className="bouton bouton--principal mode-carte"
             onClick={() => aller({ nom: 'service', numero: prochain })}
           >
             <span className="mode-icone" aria-hidden="true">
@@ -131,7 +137,7 @@ export function Accueil({ carnet, reglages, aller }: Props) {
           {nuit && (
             <button
               type="button"
-              className="bouton bouton--menthe mode-carte"
+              className="bouton bouton--valide mode-carte"
               onClick={() => aller({ nom: 'nuit' })}
             >
               <span className="mode-icone" aria-hidden="true">
@@ -149,7 +155,7 @@ export function Accueil({ carnet, reglages, aller }: Props) {
 
           <button
             type="button"
-            className="bouton bouton--or mode-carte"
+            className="bouton bouton--doux mode-carte"
             onClick={() => aller({ nom: 'atelier' })}
           >
             <span className="mode-icone" aria-hidden="true">
@@ -180,35 +186,41 @@ export function Accueil({ carnet, reglages, aller }: Props) {
   );
 }
 
+/*
+ * Les quatre icônes sont dessinées **au trait**, dans la couleur du texte de
+ * leur bouton.
+ *
+ * Elles étaient peintes en blanc opaque, à l'époque où tous les boutons étaient
+ * crème : sur le laiton et sur le noyer, elles avaient purement disparu. Le
+ * trait à `currentColor` règle le cas une fois pour toutes — l'icône suit son
+ * bouton où qu'on la pose, et elle est du même registre que les jetons du
+ * tapis, qui sont cernés eux aussi.
+ */
+const TRAIT = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2.4,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+};
+
 function IconeChaine() {
   return (
-    <svg viewBox="0 0 40 40" width="40" height="40">
-      <rect x="2" y="26" width="36" height="8" rx="4" fill="rgba(255,255,255,0.5)" />
-      <circle cx="9" cy="30" r="2.4" fill="rgba(74,33,48,0.35)" />
-      <circle cx="20" cy="30" r="2.4" fill="rgba(74,33,48,0.35)" />
-      <circle cx="31" cy="30" r="2.4" fill="rgba(74,33,48,0.35)" />
-      <rect x="11" y="14" width="18" height="10" rx="3" fill="#fff" />
-      <rect x="13" y="9" width="14" height="7" rx="3" fill="rgba(255,255,255,0.85)" />
-      <circle cx="20" cy="8" r="3" fill="#d9203c" />
+    <svg viewBox="0 0 40 40" width="40" height="40" {...TRAIT}>
+      <rect x="3" y="27" width="34" height="7" rx="3.5" />
+      <path d="M11 22h18v-6H11z" />
+      <path d="M14 16v-4h12v4" />
+      <circle cx="20" cy="9" r="2.6" />
     </svg>
   );
 }
 
 function IconeCarte() {
   return (
-    <svg viewBox="0 0 40 40" width="40" height="40">
+    <svg viewBox="0 0 40 40" width="40" height="40" {...TRAIT}>
       {[0, 1, 2].map((r) =>
         [0, 1, 2].map((c) => (
-          <rect
-            key={`${r}${c}`}
-            x={5 + c * 11}
-            y={5 + r * 11}
-            width="9"
-            height="9"
-            rx="2.5"
-            fill="rgba(74,33,48,0.28)"
-            opacity={r * 3 + c < 5 ? 1 : 0.4}
-          />
+          <rect key={`${r}${c}`} x={6 + c * 10} y={6 + r * 10} width="8" height="8" rx="2" />
         )),
       )}
     </svg>
@@ -217,21 +229,20 @@ function IconeCarte() {
 
 function IconeChrono() {
   return (
-    <svg viewBox="0 0 40 40" width="40" height="40">
-      <circle cx="20" cy="22" r="13" fill="rgba(255,255,255,0.6)" />
-      <rect x="16" y="4" width="8" height="4" rx="2" fill="rgba(16,64,47,0.6)" />
-      <path d="M20 13v9l6 4" stroke="rgba(16,64,47,0.85)" strokeWidth="3" strokeLinecap="round" fill="none" />
+    <svg viewBox="0 0 40 40" width="40" height="40" {...TRAIT}>
+      <circle cx="20" cy="23" r="12" />
+      <path d="M16 6h8" />
+      <path d="M20 15v8l5 3" />
     </svg>
   );
 }
 
 function IconeAtelier() {
   return (
-    <svg viewBox="0 0 40 40" width="40" height="40">
-      <path d="M8 30h24l-2-9H10z" fill="rgba(255,255,255,0.7)" />
-      <path d="M12 21c0-5 3-8 8-8s8 3 8 8" fill="rgba(255,255,255,0.9)" />
-      <circle cx="20" cy="9" r="3.2" fill="#d9203c" />
-      <rect x="6" y="30" width="28" height="4" rx="2" fill="rgba(74,48,5,0.35)" />
+    <svg viewBox="0 0 40 40" width="40" height="40" {...TRAIT}>
+      <path d="M8 31h24l-2-9H10z" />
+      <path d="M12 22c0-5 3.4-8 8-8s8 3 8 8" />
+      <circle cx="20" cy="9" r="2.6" />
     </svg>
   );
 }

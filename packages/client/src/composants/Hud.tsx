@@ -20,6 +20,8 @@ interface Props {
   onPause: () => void;
   /** Le prénom du client dont le gâteau partirait à la poubelle, ou `null`. */
   aJeter: string | null;
+  /** Vrai quand ce gâteau est réellement compromis : c'est la seule alarme. */
+  perdu: boolean;
   onJeter: () => void;
 }
 
@@ -28,7 +30,7 @@ function minutes(secondes: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function Hud({ partie, onPause, aJeter, onJeter }: Props) {
+export function Hud({ partie, onPause, aJeter, perdu, onJeter }: Props) {
   const urgent = partie.chrono !== null && partie.chrono <= 15;
   const reste = resteAServir(partie);
 
@@ -75,13 +77,27 @@ export function Hud({ partie, onPause, aJeter, onJeter }: Props) {
 
         <button
           type="button"
-          className={`bouton-jeter${aJeter ? '' : ' bouton-jeter--eteint'}`}
+          className={`bouton-jeter${aJeter ? '' : ' bouton-jeter--eteint'}${perdu ? ' bouton-jeter--perdu' : ''}`}
           onClick={onJeter}
           disabled={!aJeter}
-          title={aJeter ? `Jeter le gâteau de ${aJeter} — 40 points` : 'Rien à jeter pour l’instant'}
+          title={
+            aJeter
+              ? `Jeter le gâteau de ${aJeter} — 40 points, mais personne ne se fâche`
+              : 'Rien à jeter pour l’instant'
+          }
         >
           <span aria-hidden="true">🗑</span>
-          <span className="bouton-jeter-nom">{aJeter ?? 'Jeter'}</span>
+          {/*
+            L'initiale, et non le prénom entier.
+            Le bouton portait « Ophélie », qui mangeait un tiers de la barre et
+            faisait rogner le compteur de clients. Or le tapis grave désormais
+            cette même initiale sur la lèvre du moule et sur l'onglet de sa
+            carte : la lettre suffit à dire *lequel*, et elle le dit à l'endroit
+            où l'on regarde déjà.
+          */}
+          <span className="bouton-jeter-nom">
+            {aJeter ? aJeter.slice(0, 1).toUpperCase() : 'Jeter'}
+          </span>
         </button>
 
         {/*

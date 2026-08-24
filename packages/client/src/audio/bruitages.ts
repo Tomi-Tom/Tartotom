@@ -115,6 +115,31 @@ export function napper(): void {
   jouerSouffle({ quand: 0, duree: 0.34, volume: 0.12, de: 700, vers: 260, q: 1.1 });
 }
 
+/**
+ * Le prélèvement : un moule vient d'emporter le réglage d'une molette.
+ *
+ * C'est l'instant où se joue toute la règle du jeu, et il était jusqu'ici
+ * parfaitement muet — le gâteau changeait de couleur au passage d'un trait
+ * invisible. Deux notes brèves : elles montent quand la valeur emportée est la
+ * bonne, elles descendent d'un demi-ton quand elle est fausse. La quarte
+ * descendante ne fait pas sursauter comme une alarme ; elle informe, et l'on
+ * apprend à l'entendre en trois services.
+ */
+export function prelever(juste: boolean): void {
+  jouerSouffle({ quand: 0, duree: 0.09, volume: 0.07, de: 1800, vers: 600, q: 1.6 });
+  if (juste) {
+    jouerNotes([
+      { hz: 784, quand: 0, duree: 0.09, volume: 0.09, forme: 'triangle' },
+      { hz: 1046, quand: 0.06, duree: 0.12, volume: 0.08, forme: 'triangle' },
+    ]);
+  } else {
+    jouerNotes([
+      { hz: 622, quand: 0, duree: 0.1, volume: 0.1, forme: 'triangle' },
+      { hz: 466, quand: 0.07, duree: 0.16, volume: 0.09, forme: 'triangle' },
+    ]);
+  }
+}
+
 /** Le client repart content, ou pas du tout. */
 export function livrer(etoiles: number, parfait: boolean): void {
   if (parfait) {

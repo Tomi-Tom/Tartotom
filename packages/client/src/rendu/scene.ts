@@ -182,15 +182,18 @@ function dessinerDecor(ctx: CanvasRenderingContext2D, plan: Plan): void {
   // L'enseigne de la boutique, sur le mur. Elle n'a aucune fonction, et c'est
   // exactement pour cela qu'elle est là : sur un écran haut, la place au-dessus
   // des cartes reste vide, et un mur nu se lit comme un rendu inachevé.
-  const placeLibre = plan.carteY - 78;
-  if (placeLibre > 24) {
+  // Le bandeau commence sous la file d'attente, pas en haut de l'écran : les
+  // deux se chevauchaient d'une dizaine de pixels, ce qui suffisait à faire
+  // passer un trait de l'enseigne au travers d'une carte.
+  const hautLibre = 86;
+  const placeLibre = plan.carteY - hautLibre - 8;
+  if (placeLibre > 34) {
     const cx = L / 2;
-    const cy = 24 + placeLibre / 2;
+    const cy = hautLibre + placeLibre / 2;
     ctx.save();
-    ctx.globalAlpha = 0.5;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(74,33,48,0.28)';
+    ctx.fillStyle = 'rgba(74,33,48,0.14)';
     ctx.font = `800 ${Math.round(Math.min(34, placeLibre * 0.5))}px "Baloo 2", sans-serif`;
     ctx.fillText('Tartopom', cx, cy);
     ctx.strokeStyle = 'rgba(74,33,48,0.16)';
@@ -647,23 +650,34 @@ export function dessinerApercu(
   hauteur: number,
 ): void {
   ctx.clearRect(0, 0, largeur, hauteur);
+
+  // Tout est découpé dans le rectangle arrondi : sans cela, le plan de travail
+  // ressort en carré sous un cadre arrondi, et l'aperçu a l'air de deux images
+  // superposées par erreur.
+  ctx.save();
+  cheminArrondi(ctx, 0, 0, largeur, hauteur, 16);
+  ctx.clip();
+
   const fond = ctx.createLinearGradient(0, 0, 0, hauteur);
   fond.addColorStop(0, '#ffe9f1');
   fond.addColorStop(1, melanger(MAISON.creme, '#ffffff', 0.4));
   ctx.fillStyle = fond;
-  cheminArrondi(ctx, 0, 0, largeur, hauteur, 16);
-  ctx.fill();
+  ctx.fillRect(0, 0, largeur, hauteur);
 
+  const comptoir = hauteur * 0.8;
   ctx.fillStyle = nuancer(MAISON.bois, 0.32);
-  ctx.fillRect(0, hauteur * 0.82, largeur, hauteur * 0.18);
+  ctx.fillRect(0, comptoir, largeur, hauteur - comptoir);
   ctx.fillStyle = nuancer(MAISON.bois, 0.12);
-  ctx.fillRect(0, hauteur * 0.82, largeur, 3);
+  ctx.fillRect(0, comptoir, largeur, 3);
 
-  dessinerGateau(ctx, gateau, { x: 0, y: 0, largeur, hauteur: hauteur * 0.94 }, {
+  // Le gâteau se pose *sur* le comptoir : le cadre de dessin s'arrête juste
+  // en dessous de la ligne, et l'assiette vient à cheval.
+  dessinerGateau(ctx, gateau, { x: 0, y: 0, largeur, hauteur: comptoir + hauteur * 0.08 }, {
     assiette: true,
     ombre: true,
     points: 110,
   });
+  ctx.restore();
 }
 
 /**

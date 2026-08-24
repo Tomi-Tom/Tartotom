@@ -23,10 +23,11 @@ import { ETAGES_MAX, dansLaZone, repereDe } from '@tartopom/engine';
 /** Combien de temps un choix manuel tient avant que le suivi reprenne. */
 export const PATIENCE_MANUELLE = 3.5;
 
-const ACTIONS: Poste[] = ['pate', 'four', 'decor'];
+/** Les trois postes qui exigent d'être là. Ce sont eux qui commandent l'écran. */
+export const ACTIONS: Poste[] = ['pate', 'four', 'decor'];
 
 /** Ce poste a-t-il encore quelque chose à recevoir de ce moule ? */
-function utile(chaine: Chaine, poste: Poste): boolean {
+export function utile(chaine: Chaine, poste: Poste): boolean {
   return chaine.pieces.some((piece) => {
     if (piece.passes.includes(poste)) return false;
     if (!dansLaZone(poste, piece.x)) return false;
@@ -46,6 +47,26 @@ function marge(chaine: Chaine, poste: Poste): number {
     plusCourte = Math.min(plusCourte, repere.position + repere.rayon - piece.x);
   }
   return plusCourte;
+}
+
+/**
+ * Quels postes d'action ont un moule sous la main, en une chaîne comparable.
+ *
+ * C'est ce qui décide si les boutons sont vivants ou gris, et **il faut que la
+ * signature de re-rendu la contienne**. Le premier montage du jeu ne la
+ * comprenait pas : un moule pouvait entrer dans la zone de la pâte sans qu'une
+ * seule valeur suivie ne bouge — ni le nombre d'étages, ni les postes franchis,
+ * ni même le pupitre conseillé, qui affichait déjà « Pâte » par anticipation.
+ * Les boutons restaient donc gris pendant toute la traversée, et le jeu était
+ * strictement injouable alors que le moteur, lui, fonctionnait parfaitement.
+ *
+ * La leçon vaut au-delà d'ici : une signature de re-rendu doit contenir ce que
+ * l'écran *affiche*, et non ce que l'état *contient*.
+ */
+export function occupations(chaine: Chaine): string {
+  return ACTIONS.map((poste) =>
+    chaine.palier.postes.includes(poste) && utile(chaine, poste) ? '1' : '0',
+  ).join('');
 }
 
 export function posteConseille(chaine: Chaine): Poste {

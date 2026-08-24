@@ -327,6 +327,8 @@ interface Mesures {
   /** Le dessous, où se pose l'assiette. */
   cyBas: number;
   rayonDessus: number;
+  /** Ce qui se dresse au-dessus du gâteau — une bougie, une cerise —, en rayons. */
+  dresse: number;
 }
 
 /**
@@ -361,15 +363,24 @@ function mesurer(gateau: Gateau, cadre: Cadre): Mesures {
     cyDessus,
     cyBas,
     rayonDessus: rayon * (1 - RETRAIT * (n - 1)),
+    dresse,
   };
 }
 
-/** L'encombrement exact d'un gâteau dans un cadre, pour poser une étiquette dessous. */
+/**
+ * L'encombrement réel du dessin, pour poser une étiquette dessous sans la voir
+ * chevaucher une bougie.
+ *
+ * `hautY` compte ce qui se dresse au-dessus du gâteau — c'est le piège : le
+ * haut de la pâte n'est pas le haut du dessin dès qu'une bougie est plantée
+ * dedans, et une mesure qui l'ignore rend un cadre trop court de vingt pour
+ * cent sans que rien ne le signale.
+ */
 export function encombrement(gateau: Gateau, cadre: Cadre): { centreX: number; hautY: number; basY: number } {
   const m = mesurer(gateau, cadre);
   return {
     centreX: cadre.x + cadre.largeur / 2,
-    hautY: m.cyDessus - m.rayon * APLATI,
+    hautY: m.cyDessus - m.rayon * (APLATI + m.dresse),
     basY: m.cyBas + m.rayon * APLATI,
   };
 }

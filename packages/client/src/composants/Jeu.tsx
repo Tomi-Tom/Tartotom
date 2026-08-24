@@ -36,7 +36,7 @@ import type { Gateau } from '@tartopom/engine';
 import * as bruit from '../audio/bruitages';
 import { arreterMusique, demarrerMusique } from '../audio/musique';
 import { activerSon, auPremierGeste, endormir, reglerVolume } from '../audio/moteur';
-import { pupitreAMontrer } from '../conseil';
+import { occupations, pupitreAMontrer } from '../conseil';
 import type { Ecran } from '../ecrans';
 import { ajuster } from '../rendu/echelle';
 import type { Effet, EtatVitrine } from '../rendu/scene';
@@ -102,6 +102,10 @@ export function Jeu({ mode, cible, carnet, majCarnet, reglages, majReglages, all
       r.glacage,
       r.finition,
       poste,
+      // Ce qui allume ou éteint les boutons. Sans cette ligne, un moule entre
+      // dans la zone de la pâte sans qu'aucune autre valeur suivie ne change,
+      // le HTML n'est pas refait, et le jeu est injouable.
+      occupations(p.chaine),
       pieces,
     ].join('|');
   };

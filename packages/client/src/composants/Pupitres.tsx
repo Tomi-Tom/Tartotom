@@ -27,6 +27,7 @@ import {
   repereDe,
   teintesDe,
 } from '@tartopom/engine';
+import { utile } from '../conseil';
 import { FormeIcone } from './FormeIcone';
 
 export interface ActionsPupitre {
@@ -48,19 +49,15 @@ interface Props {
   actions: ActionsPupitre;
 }
 
-/** Le poste a-t-il un moule sous la main en ce moment ? */
+/**
+ * Le poste a-t-il un moule sous la main en ce moment ?
+ *
+ * La règle vient de `conseil.ts` et n'est pas recopiée ici : c'est la même qui
+ * décide du pupitre à montrer et de la signature de re-rendu, et deux copies
+ * qui divergent donneraient un onglet qui clignote sur un bouton gris.
+ */
 function presse(chaine: Chaine, poste: Poste): boolean {
-  if (repereDe(poste).genre !== 'action') return false;
-  const piece = pieceAuPoste(
-    chaine,
-    poste,
-    poste === 'pate'
-      ? (p) => p.gateau.couches.length >= ETAGES_MAX
-      : poste === 'four'
-        ? (p) => p.defourneA !== null
-        : () => false,
-  );
-  return piece !== undefined;
+  return repereDe(poste).genre === 'action' && utile(chaine, poste);
 }
 
 function Choix({

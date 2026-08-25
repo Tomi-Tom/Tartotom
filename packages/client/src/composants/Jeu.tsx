@@ -747,9 +747,11 @@ export function Jeu({ mode, numeroService, cible, carnet, majCarnet, reglages, m
                 ))}
               </ul>
             )}
-            <p style={{ fontSize: '0.88rem', opacity: 0.75 }}>
-              Au clavier : les chiffres agissent sur le pupitre ouvert, l’espace défourne, les
-              flèches changent de pupitre, retour arrière jette le gâteau.
+            <p style={{ fontSize: '0.88rem', color: 'var(--encre-douce)' }}>
+              Au clavier : <strong>espace</strong> défourne, <strong>1</strong> à{' '}
+              <strong>8</strong> versent un parfum, <strong>A</strong> à <strong>H</strong> posent
+              un décor, <strong>M G L F</strong> ouvrent une molette, <strong>retour arrière</strong>{' '}
+              jette le gâteau visé.
             </p>
             <div className="panneau-actions">
               <button

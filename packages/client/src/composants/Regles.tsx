@@ -34,8 +34,18 @@ export function Regles({ aller }: { aller: (ecran: Ecran) => void }) {
             <p>
               Un client commande un gâteau. Sa carte voyage <strong>au-dessus du moule</strong>, sur
               le tapis : elle montre le gâteau voulu, dessiné, avec la tête de celui qui l’attend.
-              Il n’y a rien d’autre à lire. Votre travail est de régler les postes pour que le
-              moule ressorte comme sur l’image.
+              Votre travail est de régler les postes pour que le moule ressorte comme sur l’image.
+            </p>
+            <p>
+              La carte porte aussi <strong>une case par critère</strong>, dans l’ordre du tapis :
+              un cercle creux pour ce qui reste à faire, une coche pour ce qui est scellé juste,
+              une croix pour ce qui est scellé faux. Un poste franchi fige sa valeur, et la carte
+              le dit — sans quoi il faudrait comparer deux dessins de tête, sept fois par gâteau et
+              jusqu’à trois gâteaux à la fois.
+            </p>
+            <p>
+              Une seule ligne y est écrite en toutes lettres : le critère du poste où le moule est
+              en train d’entrer. C’est le seul sur lequel il vous reste deux secondes pour décider.
             </p>
           </section>
 
@@ -57,16 +67,29 @@ export function Regles({ aller }: { aller: (ecran: Ecran) => void }) {
               <strong>poser les décors</strong>. Ceux-là ne se pré-règlent pas. Ce sont eux qui
               donnent le tempo, et ce sont eux qu’on rate en regardant ailleurs.
             </p>
+            <p>
+              L’instant du prélèvement <strong>se voit et s’entend</strong> : la valeur emportée
+              s’écrit à l’endroit du tapis où elle a été prise, avec deux notes qui montent quand
+              c’est juste et descendent quand c’est faux. Et deux secondes plus tôt, la molette
+              qui va se tromper affiche son remède — « sans → crème », la bonne valeur à côté de
+              la mauvaise barrée. Une seule à la fois : quatre alertes en même temps
+              n’apprendraient qu’à ignorer le rouge.
+            </p>
           </section>
 
           <section className="carte">
             <h3>Le four n’a pas de cadran</h3>
             <p>
               La zone de cuisson est peinte sur le tapis lui-même : pâle à gauche, dorée au milieu,
-              brûlée à droite. Appuyez sur <strong>Défourner</strong> quand le gâteau est sur la
-              bande dorée. Personne ne commande un gâteau brûlé, donc la cuisson ne se compare pas
-              à la carte — elle pèse à part, et c’est elle qui vous prive de la cinquième étoile
-              sur un gâteau par ailleurs exact.
+              brûlée à droite. Et pendant la traversée, <strong>un arc posé sur le gâteau</strong>{' '}
+              porte les mêmes secteurs, avec une aiguille qui tourne : la jauge et sa cible sont le
+              même objet, ce qui évite d’aligner de l’œil un mobile en perspective sur une bande
+              fixe peinte plus bas.
+            </p>
+            <p>
+              Personne ne commande un gâteau brûlé, donc la cuisson ne se compare pas à la carte —
+              elle pèse à part, et c’est elle qui vous prive de la cinquième étoile sur un gâteau
+              par ailleurs exact.
             </p>
           </section>
 
@@ -142,26 +165,38 @@ export function Regles({ aller }: { aller: (ecran: Ecran) => void }) {
 
           <section className="carte">
             <h3>Au clavier</h3>
+            <p>
+              Les touches d’<strong>action</strong> agissent toujours, sans qu’aucun panneau n’ait
+              à être ouvert — c’était l’autre visage du guichet unique, où défourner supposait
+              d’avoir le bon onglet devant soi.
+            </p>
             <ul>
               <li>
-                <strong>1</strong> à <strong>8</strong> : agir sur le pupitre ouvert
+                <strong>Espace</strong> : défourner
               </li>
               <li>
-                <strong>Espace</strong> : défourner, où que vous soyez
+                <strong>1</strong> à <strong>8</strong> : verser ce parfum — ou choisir, quand une
+                molette est dépliée
+              </li>
+              <li>
+                <strong>A</strong> à <strong>H</strong> : poser ou retirer ce décor
+              </li>
+              <li>
+                <strong>M</strong> <strong>G</strong> <strong>L</strong> <strong>F</strong> :
+                ouvrir la molette du moule, de la garniture, du glaçage, de la finition
               </li>
               <li>
                 <strong>Retour arrière</strong> : jeter le gâteau visé
               </li>
               <li>
-                <strong>←</strong> et <strong>→</strong> : changer de pupitre
-              </li>
-              <li>
-                <strong>Échap</strong> : pause
+                <strong>Échap</strong> : refermer la molette, sinon mettre en pause
               </li>
             </ul>
             <p>
-              Au doigt, le pupitre suit tout seul le moule qui a le plus besoin de vous ; taper une
-              plaque sous le tapis, ou un onglet, force l’affichage pour quelques secondes.
+              Au doigt, les trois postes d’action ont chacun leur rangée, <strong>toujours à
+              l’écran</strong> : rien ne bascule tout seul. Les quatre molettes tiennent dans une
+              barre qui montre en permanence ce que la machine porte, et qui déplie son choix
+              par-dessus la vitrine — la hauteur du tableau de commande ne bouge jamais.
             </p>
           </section>
 

@@ -7,10 +7,8 @@ import { RECETTES } from './recettes';
 const socle: Gateau = {
   forme: 'rond',
   couches: ['vanille'],
-  garniture: 'aucune',
   cuisson: 'dore',
   glacage: 'aucun',
-  finition: 'lisse',
   decors: [],
 };
 
@@ -54,22 +52,6 @@ describe('nommer', () => {
     const texte = nommer({ ...socle, forme: 'coeur', glacage: 'citron' });
     expect(texte).toContain('glacé citron');
     expect(texte).not.toContain('glacée');
-  });
-
-  it('ne parle pas de garniture sur un gâteau à un seul étage', () => {
-    expect(nommer({ ...socle, garniture: 'ganache' })).not.toContain('ganache');
-  });
-
-  it('parle de garniture dès qu’il y a deux étages', () => {
-    expect(nommer({ ...socle, couches: ['vanille', 'chocolat'], garniture: 'ganache' })).toContain(
-      'à la ganache',
-    );
-  });
-
-  it('contracte « au caramel » plutôt que « à le caramel »', () => {
-    expect(nommer({ ...socle, couches: ['vanille', 'vanille'], garniture: 'caramel' })).toContain(
-      'au caramel',
-    );
   });
 
   it('énumère les décors avec leurs articles', () => {
@@ -124,5 +106,43 @@ describe('petitNom', () => {
     for (const forme of FORMES) {
       expect(petitNom({ ...socle, forme })[0]).toMatch(/[A-ZÉÈÊ]/);
     }
+  });
+});
+
+describe('nommer, sans garniture ni finition', () => {
+  it('nomme un gâteau glacé avec l’accord juste', () => {
+    expect(
+      nommer({
+        forme: 'etoile',
+        couches: ['vanille', 'chocolat'],
+        cuisson: 'dore',
+        glacage: 'fraise',
+        decors: [],
+      }),
+    ).toBe('L’étoile à deux étages vanille-chocolat, glacée fraise');
+  });
+
+  it('nomme un gâteau nu sans traîner de virgule', () => {
+    const nom = nommer({
+      forme: 'rond',
+      couches: ['vanille'],
+      cuisson: 'dore',
+      glacage: 'aucun',
+      decors: [],
+    });
+    expect(nom).not.toMatch(/,\s*$/);
+    expect(nom).not.toMatch(/garniture|finition|lisse|vagues|gouttes/i);
+  });
+
+  it('énumère les décors à la fin, avec « et »', () => {
+    expect(
+      nommer({
+        forme: 'coeur',
+        couches: ['chocolat'],
+        cuisson: 'dore',
+        glacage: 'chocolat',
+        decors: ['pepites', 'cerise'],
+      }),
+    ).toMatch(/des pépites et une cerise$/);
   });
 });

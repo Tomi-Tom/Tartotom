@@ -12,7 +12,7 @@
  * d'opacité — un chocolat éclairci vire au rose, et il fallait le peindre.
  */
 
-import type { Cuisson, Decor, Garniture, Glacage, Parfum } from './gateau';
+import type { Cuisson, Decor, Glacage, Parfum } from './gateau';
 
 export interface Teintes {
   mie: string;
@@ -34,14 +34,6 @@ export const PARFUM_TEINTES: Record<Parfum, Teintes> = {
   // lève pour qui ne peut pas trancher à la couleur.
   abricot: { mie: '#f0a45c', croute: '#d4813a', glacage: '#ffb977' },
   framboise: { mie: '#d94a7a', croute: '#b53360', glacage: '#f36396' },
-};
-
-export const GARNITURE_TEINTES: Record<Garniture, string> = {
-  aucune: 'transparent',
-  confiture: '#d2435c',
-  creme: '#fff5e2',
-  ganache: '#4a2b1b',
-  caramel: '#dc9c3f',
 };
 
 /**

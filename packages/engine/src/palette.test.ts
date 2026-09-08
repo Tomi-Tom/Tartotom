@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CUISSONS, DECORS, GARNITURES, PARFUMS } from './gateau';
+import { CUISSONS, DECORS, PARFUMS } from './gateau';
 import {
   DECOR_TEINTES,
-  GARNITURE_TEINTES,
   MAISON,
   PARFUM_TEINTES,
   contraste,
@@ -34,12 +33,8 @@ describe('les catalogues de couleurs', () => {
     }
   });
 
-  it('donnent une couleur à chaque décor et à chaque garniture', () => {
+  it('donnent une couleur à chaque décor', () => {
     for (const decor of DECORS) expect(DECOR_TEINTES[decor], decor).toMatch(HEXA);
-    for (const garniture of GARNITURES) {
-      if (garniture === 'aucune') continue;
-      expect(GARNITURE_TEINTES[garniture], garniture).toMatch(HEXA);
-    }
   });
 
   it('distinguent les six parfums les uns des autres', () => {

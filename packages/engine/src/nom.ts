@@ -12,7 +12,7 @@
  * remarque quand elle est bâclée.
  */
 
-import type { Cuisson, Decor, Forme, Garniture, Gateau, Glacage, Parfum } from './gateau';
+import type { Cuisson, Decor, Forme, Gateau, Glacage, Parfum } from './gateau';
 import { canoniser } from './gateau';
 
 interface MotForme {
@@ -43,21 +43,6 @@ const PARFUM_MOT: Record<Parfum, string> = {
   abricot: 'abricot',
   framboise: 'framboise',
 };
-
-/** Le complément qui suit le nom : « à la ganache », « au caramel ». */
-const GARNITURE_MOT: Record<Garniture, string> = {
-  aucune: '',
-  confiture: 'à la confiture',
-  creme: 'à la crème',
-  ganache: 'à la ganache',
-  caramel: 'au caramel',
-};
-
-const FINITION_MOT = {
-  lisse: 'lisse',
-  ondule: 'en vagues',
-  gouttes: 'en gouttes',
-} as const;
 
 /** Chaque décor avec son article : le nombre fait partie du mot. */
 const DECOR_MOT: Record<Decor, string> = {
@@ -109,14 +94,6 @@ export function nomParfum(parfum: Parfum): string {
 
 export function nomGlacage(glacage: Glacage): string {
   return glacage === 'aucun' ? 'sans glaçage' : PARFUM_MOT[glacage];
-}
-
-export function nomGarniture(garniture: Garniture): string {
-  return garniture === 'aucune' ? 'sans garniture' : (GARNITURE_MOT[garniture] as string);
-}
-
-export function nomFinition(finition: keyof typeof FINITION_MOT): string {
-  return FINITION_MOT[finition];
 }
 
 export function nomCuisson(cuisson: Cuisson): string {
@@ -173,14 +150,8 @@ export function nommer(gateau: Gateau): string {
     );
   }
 
-  if (g.couches.length >= 2 && g.garniture !== 'aucune') {
-    parties.push(GARNITURE_MOT[g.garniture] as string);
-  }
-
   if (g.glacage !== 'aucun') {
-    parties.push(
-      `glacé${accord} ${PARFUM_MOT[g.glacage]} ${FINITION_MOT[g.finition]}`.trimEnd(),
-    );
+    parties.push(`glacé${accord} ${PARFUM_MOT[g.glacage]}`);
   }
 
   if (g.decors.length > 0) {

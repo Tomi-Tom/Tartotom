@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   DECORS,
+  ETAGES_MAX,
+  FORMES,
+  PARFUMS,
   canoniser,
   gateauNu,
   memeGateau,
@@ -10,115 +13,92 @@ import {
 } from './gateau';
 import type { Gateau } from './gateau';
 
-const base: Gateau = {
-  forme: 'coeur',
-  couches: ['vanille', 'chocolat'],
-  garniture: 'ganache',
-  cuisson: 'dore',
-  glacage: 'fraise',
-  finition: 'gouttes',
-  decors: ['cerise', 'perles'],
-};
+const NU: Gateau = gateauNu('rond');
 
-describe('gateauNu', () => {
-  it('sort du moule sans rien dedans', () => {
-    const nu = gateauNu('etoile');
-    expect(nu.forme).toBe('etoile');
-    expect(nu.couches).toEqual([]);
-    expect(nu.cuisson).toBe('cru');
-    expect(nu.glacage).toBe('aucun');
-    expect(nu.decors).toEqual([]);
-  });
-});
-
-describe('rangerDecors', () => {
-  it('range dans l’ordre du catalogue et non dans celui de la pose', () => {
-    expect(rangerDecors(['perles', 'cerise', 'vermicelles'])).toEqual([
-      'vermicelles',
-      'cerise',
-      'perles',
-    ]);
+describe('le gâteau v2', () => {
+  it('n’a que cinq champs : ce qui ne se voit pas n’existe pas', () => {
+    expect(Object.keys(NU).sort()).toEqual(
+      ['couches', 'cuisson', 'decors', 'forme', 'glacage'].sort(),
+    );
   });
 
-  it('retire les doublons', () => {
-    expect(rangerDecors(['cerise', 'cerise', 'cerise'])).toEqual(['cerise']);
+  it('sort du moule vide, cru, sans glaçage ni décor', () => {
+    expect(NU.couches).toEqual([]);
+    expect(NU.cuisson).toBe('cru');
+    expect(NU.glacage).toBe('aucun');
+    expect(NU.decors).toEqual([]);
   });
 
-  it('accepte le catalogue entier sans en perdre', () => {
-    expect(rangerDecors([...DECORS])).toEqual([...DECORS]);
+  it('garde huit formes, huit parfums et huit décors au catalogue', () => {
+    expect(FORMES).toHaveLength(8);
+    expect(PARFUMS).toHaveLength(8);
+    expect(DECORS).toHaveLength(8);
   });
 });
 
 describe('canoniser', () => {
-  it('efface la garniture d’un gâteau à un seul étage, parce qu’elle ne se voit pas', () => {
-    const un = canoniser({ ...base, couches: ['vanille'], garniture: 'caramel' });
-    expect(un.garniture).toBe('aucune');
-  });
-
-  it('garde la garniture dès qu’il y a deux étages', () => {
-    expect(canoniser({ ...base, garniture: 'caramel' }).garniture).toBe('caramel');
-  });
-
-  it('efface la finition d’un gâteau sans glaçage', () => {
-    expect(canoniser({ ...base, glacage: 'aucun', finition: 'gouttes' }).finition).toBe('lisse');
-  });
-
   it('coupe au-delà de trois étages', () => {
-    const trop = canoniser({
-      ...base,
-      couches: ['vanille', 'vanille', 'vanille', 'chocolat', 'fraise'],
-    });
-    expect(trop.couches).toHaveLength(3);
+    const trop = canoniser({ ...NU, couches: ['vanille', 'vanille', 'vanille', 'vanille'] });
+    expect(trop.couches).toHaveLength(ETAGES_MAX);
   });
 
-  it('est idempotente', () => {
-    const une = canoniser(base);
-    expect(canoniser(une)).toEqual(une);
-  });
-});
-
-describe('memeGateau', () => {
-  it('ignore l’ordre de pose des décors', () => {
-    expect(memeGateau(base, { ...base, decors: ['perles', 'cerise'] })).toBe(true);
+  it('range les décors dans l’ordre du catalogue et les dédoublonne', () => {
+    const melange = canoniser({ ...NU, decors: ['cerise', 'vermicelles', 'cerise'] });
+    expect(melange.decors).toEqual(['vermicelles', 'cerise']);
   });
 
-  it('distingue deux étages du même parfum dans un ordre différent', () => {
-    expect(memeGateau(base, { ...base, couches: ['chocolat', 'vanille'] })).toBe(false);
-  });
-
-  it('distingue deux cuissons', () => {
-    expect(memeGateau(base, { ...base, cuisson: 'brule' })).toBe(false);
-  });
-
-  it('ne se laisse pas tromper par une garniture invisible', () => {
-    const a: Gateau = { ...base, couches: ['vanille'], garniture: 'aucune' };
-    const b: Gateau = { ...base, couches: ['vanille'], garniture: 'ganache' };
-    expect(memeGateau(a, b)).toBe(true);
+  it('n’efface plus rien d’autre : il n’y a plus de champ invisible à effacer', () => {
+    const g: Gateau = {
+      forme: 'coeur',
+      couches: ['fraise'],
+      cuisson: 'dore',
+      glacage: 'chocolat',
+      decors: ['perles'],
+    };
+    expect(canoniser(g)).toEqual(g);
   });
 });
 
-describe('memeRecette', () => {
-  it('range le même gâteau trop cuit et bien cuit sous une seule entrée', () => {
-    expect(memeRecette(base, { ...base, cuisson: 'brule' })).toBe(true);
+describe('rangerDecors', () => {
+  it('suit l’ordre du catalogue quel que soit l’ordre de pose', () => {
+    expect(rangerDecors(['bougie', 'cerise', 'pepites'])).toEqual([
+      'pepites',
+      'cerise',
+      'bougie',
+    ]);
+  });
+});
+
+describe('memeGateau et memeRecette', () => {
+  it('distinguent deux gâteaux qui ne diffèrent que par un décor', () => {
+    const a = { ...NU, couches: ['vanille' as const], decors: ['cerise' as const] };
+    const b = { ...NU, couches: ['vanille' as const], decors: [] };
+    expect(memeGateau(a, b)).toBe(false);
   });
 
-  it('sépare toujours deux recettes différentes', () => {
-    expect(memeRecette(base, { ...base, glacage: 'citron' })).toBe(false);
+  it('confondent deux cuissons quand on parle de recette', () => {
+    const cru = { ...NU, couches: ['vanille' as const], cuisson: 'cru' as const };
+    const dore = { ...NU, couches: ['vanille' as const], cuisson: 'dore' as const };
+    expect(memeGateau(cru, dore)).toBe(false);
+    expect(memeRecette(cru, dore)).toBe(true);
   });
 });
 
 describe('richesse', () => {
-  it('compte le moule seul pour un moule vide', () => {
-    expect(richesse(gateauNu())).toBe(1);
+  it('compte le moule, les étages, le glaçage et les décors', () => {
+    // 1 (moule) + 2 (étages) + 2 (glaçage) + 1 (décor) = 6
+    expect(
+      richesse({
+        forme: 'rond',
+        couches: ['vanille', 'chocolat'],
+        cuisson: 'dore',
+        glacage: 'fraise',
+        decors: ['cerise'],
+      }),
+    ).toBe(6);
   });
 
-  it('monte avec les étages, la garniture, le glaçage et les décors', () => {
-    // 1 moule + 2 étages + 1 garniture + 2 glaçage + 2 décors
-    expect(richesse(base)).toBe(8);
-  });
-
-  it('ne compte pas une garniture qu’on ne verrait pas', () => {
-    const simple = { ...base, couches: ['vanille'] as Gateau['couches'] };
-    expect(richesse(simple)).toBe(richesse({ ...simple, garniture: 'aucune' }));
+  it('ne donne qu’un point à un moule nu', () => {
+    expect(richesse(NU)).toBe(1);
   });
 });

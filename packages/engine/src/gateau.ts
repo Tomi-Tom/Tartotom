@@ -1,10 +1,15 @@
 /**
  * Le gâteau, et le catalogue de tout ce dont il peut être fait.
  *
- * Un gâteau n'est qu'une petite structure de données : six champs, tous des
+ * Un gâteau n'est qu'une petite structure de données : cinq champs, tous des
  * valeurs, aucune référence. C'est ce qui permet de le comparer, de le noter,
  * de l'écrire en huit caractères et de le redessiner à l'identique. Le dessin
  * n'en fait pas partie — il se déduit, il ne se stocke pas.
+ *
+ * Ils étaient six en v1 : la garniture, cachée entre les étages, et la finition,
+ * invisible à cent pixels, en faisaient partie. Un critère qu'on ne voit pas sur
+ * le gâteau fini ne se joue pas — on le subit. Les deux ont donc disparu, avec
+ * les postes qui les servaient.
  *
  * L'ordre des catalogues est significatif : c'est celui des boutons à l'écran,
  * et c'est celui du codage binaire. On ajoute à la fin, on ne réordonne pas.
@@ -49,15 +54,9 @@ export const MOTIF_PARFUM: Record<Parfum, string> = {
   framboise: '✕',
 };
 
-export const GARNITURES = ['aucune', 'confiture', 'creme', 'ganache', 'caramel'] as const;
-export type Garniture = (typeof GARNITURES)[number];
-
 /** `aucun` est un glaçage comme un autre : c'est une réponse possible à une commande. */
 export const GLACAGES = ['aucun', ...PARFUMS] as const;
 export type Glacage = (typeof GLACAGES)[number];
-
-export const FINITIONS = ['lisse', 'ondule', 'gouttes'] as const;
-export type Finition = (typeof FINITIONS)[number];
 
 export const DECORS = [
   'vermicelles',
@@ -82,12 +81,8 @@ export interface Gateau {
   forme: Forme;
   /** Du bas vers le haut. Longueur 0 quand le moule est sorti vide. */
   couches: Parfum[];
-  /** Ce qu'on a mis entre les étages. Sans intérêt s'il n'y a qu'un étage. */
-  garniture: Garniture;
   cuisson: Cuisson;
   glacage: Glacage;
-  /** Sans intérêt si le glaçage est `aucun`. */
-  finition: Finition;
   /** Ensemble, pas liste : l'ordre n'est pas censé compter. Rangé et dédoublonné. */
   decors: Decor[];
 }
@@ -97,10 +92,8 @@ export function gateauNu(forme: Forme = 'rond'): Gateau {
   return {
     forme,
     couches: [],
-    garniture: 'aucune',
     cuisson: 'cru',
     glacage: 'aucun',
-    finition: 'lisse',
     decors: [],
   };
 }
@@ -115,20 +108,15 @@ export function rangerDecors(decors: readonly Decor[]): Decor[] {
  * La forme canonique d'un gâteau : celle qu'on compare, qu'on code et qu'on
  * range au carnet.
  *
- * Elle efface ce qui ne se voit pas — la garniture d'un gâteau à un seul
- * étage, la finition d'un gâteau sans glaçage. Sans cela, deux gâteaux
- * rigoureusement identiques à l'œil occuperaient deux entrées du carnet et une
- * commande serait ratée pour une différence invisible.
+ * Elle borne les étages et range les décors, et c'est tout : il n'y a plus de
+ * champ invisible à effacer, puisqu'il n'y a plus de champ invisible.
  */
 export function canoniser(gateau: Gateau): Gateau {
-  const couches = gateau.couches.slice(0, ETAGES_MAX);
   return {
     forme: gateau.forme,
-    couches,
-    garniture: couches.length >= 2 ? gateau.garniture : 'aucune',
+    couches: gateau.couches.slice(0, ETAGES_MAX),
     cuisson: gateau.cuisson,
     glacage: gateau.glacage,
-    finition: gateau.glacage === 'aucun' ? 'lisse' : gateau.finition,
     decors: rangerDecors(gateau.decors),
   };
 }
@@ -141,10 +129,8 @@ export function memeGateau(a: Gateau, b: Gateau): boolean {
     x.forme === y.forme &&
     x.couches.length === y.couches.length &&
     x.couches.every((parfum, i) => parfum === y.couches[i]) &&
-    x.garniture === y.garniture &&
     x.cuisson === y.cuisson &&
     x.glacage === y.glacage &&
-    x.finition === y.finition &&
     x.decors.length === y.decors.length &&
     x.decors.every((decor, i) => decor === y.decors[i])
   );
@@ -168,7 +154,6 @@ export function richesse(gateau: Gateau): number {
   const g = canoniser(gateau);
   let points = 1; // le moule
   points += g.couches.length;
-  if (g.couches.length >= 2 && g.garniture !== 'aucune') points += 1;
   if (g.glacage !== 'aucun') points += 2;
   points += g.decors.length;
   return points;

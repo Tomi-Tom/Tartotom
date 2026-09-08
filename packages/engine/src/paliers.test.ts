@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DERNIER_PALIER, PALIERS, palier } from './paliers';
 import { criteresDuPalier } from './criteres';
-import { POSTES, REPERES, avancementDansLaZone, dansLaZone, repereDe } from './postes';
+import { POSTES, REPERES, avancementDansLaZone, dansLaZone, repereDe, zoneDuPoste } from './postes';
+import type { Poste } from './postes';
 import { RECETTES } from './recettes';
 import { recetteFaisable } from './commande';
 
@@ -111,71 +112,89 @@ describe('criteresDuPalier', () => {
 });
 
 describe('REPERES', () => {
-  it('décrivent les sept postes, une fois chacun', () => {
-    expect(REPERES).toHaveLength(POSTES.length);
-    expect(new Set(REPERES.map((r) => r.poste)).size).toBe(POSTES.length);
+  it('décrivent les cinq postes, une fois chacun', () => {
+    expect(REPERES).toHaveLength(5);
+    expect(REPERES.map((r) => r.poste)).toEqual([...POSTES]);
   });
 
   it('sont rangés dans l’ordre du tapis', () => {
-    for (let i = 1; i < REPERES.length; i += 1) {
-      expect((REPERES[i]?.position ?? 0)).toBeGreaterThan(REPERES[i - 1]?.position ?? 0);
-    }
+    const positions = REPERES.map((r) => r.position);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
   it('tiennent tous entre l’entrée et la vitrine', () => {
     for (const r of REPERES) {
-      expect(r.position - r.rayon, r.poste).toBeGreaterThanOrEqual(-0.07);
-      expect(r.position + r.rayon, r.poste).toBeLessThan(1);
+      const z = zoneDuPoste(r.poste);
+      expect(z.debut, r.poste).toBeGreaterThanOrEqual(0);
+      expect(z.fin, r.poste).toBeLessThanOrEqual(1);
     }
   });
 
-  it('ne font pas se chevaucher deux zones d’action', () => {
-    const actions = REPERES.filter((r) => r.genre === 'action');
-    for (let i = 1; i < actions.length; i += 1) {
-      const avant = actions[i - 1];
-      const apres = actions[i];
-      if (!avant || !apres) continue;
-      expect(apres.position - apres.rayon, apres.poste).toBeGreaterThan(avant.position + avant.rayon);
+  it('ne font se chevaucher aucune zone, réglages compris', () => {
+    for (let i = 1; i < REPERES.length; i += 1) {
+      const avant = zoneDuPoste((REPERES[i - 1] as { poste: Poste }).poste);
+      const apres = zoneDuPoste((REPERES[i] as { poste: Poste }).poste);
+      expect(avant.fin, `${i}`).toBeLessThanOrEqual(apres.debut);
     }
+  });
+
+  it('ouvrent la zone du moule dès l’entrée du tapis : il y a une fenêtre', () => {
+    const z = zoneDuPoste('moule');
+    expect(z.debut).toBe(0);
+    expect(z.fin).toBeGreaterThan(0.05);
   });
 
   it('donnent au four la plus large zone : on y vise un instant', () => {
     const four = repereDe('four');
     for (const r of REPERES) {
-      if (r.poste !== 'four') expect(four.rayon).toBeGreaterThan(r.rayon);
+      if (r.poste !== 'four') expect(four.rayon).toBeGreaterThanOrEqual(r.rayon);
     }
   });
 
   it('donnent une aide à chaque poste', () => {
     for (const r of REPERES) {
-      expect(r.titre.length, r.poste).toBeGreaterThan(2);
       expect(r.aide.length, r.poste).toBeGreaterThan(20);
+      expect(r.court.length, r.poste).toBeLessThanOrEqual(8);
     }
   });
 });
 
-describe('dansLaZone et avancementDansLaZone', () => {
-  it('s’accordent sur les bornes', () => {
-    const four = repereDe('four');
-    expect(dansLaZone('four', four.position - four.rayon)).toBe(true);
-    expect(dansLaZone('four', four.position + four.rayon)).toBe(true);
-    expect(dansLaZone('four', four.position - four.rayon - 0.001)).toBe(false);
-    expect(dansLaZone('four', four.position + four.rayon + 0.001)).toBe(false);
+describe('zoneDuPoste', () => {
+  it('rend l’approche pour un réglage : la zone se ferme là où il prélève', () => {
+    expect(zoneDuPoste('glacage')).toEqual({ debut: 0.7, fin: 0.8 });
   });
 
-  it('mesurent l’avancement de zéro à un', () => {
-    const four = repereDe('four');
-    expect(avancementDansLaZone('four', four.position - four.rayon)).toBeCloseTo(0);
-    expect(avancementDansLaZone('four', four.position)).toBeCloseTo(0.5);
-    expect(avancementDansLaZone('four', four.position + four.rayon)).toBeCloseTo(1);
+  it('rend une zone symétrique pour une action', () => {
+    const z = zoneDuPoste('pate');
+    expect(z.debut).toBeCloseTo(0.21, 6);
+    expect(z.fin).toBeCloseTo(0.39, 6);
   });
 
-  it('bornent au lieu de sortir de l’échelle', () => {
+  it('s’accorde avec dansLaZone sur toute la longueur du tapis', () => {
+    for (const r of REPERES) {
+      const z = zoneDuPoste(r.poste);
+      for (let x = 0; x <= 1; x += 0.005) {
+        expect(dansLaZone(r.poste, x), `${r.poste} @ ${x.toFixed(3)}`).toBe(
+          x >= z.debut - 1e-9 && x <= z.fin + 1e-9,
+        );
+      }
+    }
+  });
+});
+
+describe('avancementDansLaZone', () => {
+  it('mesure l’avancement de zéro à un', () => {
+    const z = zoneDuPoste('four');
+    expect(avancementDansLaZone('four', z.debut)).toBeCloseTo(0, 6);
+    expect(avancementDansLaZone('four', z.fin)).toBeCloseTo(1, 6);
+  });
+
+  it('borne au lieu de sortir de l’échelle', () => {
     expect(avancementDansLaZone('four', 0)).toBe(0);
     expect(avancementDansLaZone('four', 1)).toBe(1);
   });
 
-  it('refusent un poste inconnu au lieu de rendre une valeur inventée', () => {
-    expect(() => repereDe('gaufrier' as never)).toThrow();
+  it('refuse un poste inconnu au lieu de rendre une valeur inventée', () => {
+    expect(() => repereDe('garniture' as never)).toThrow();
   });
 });

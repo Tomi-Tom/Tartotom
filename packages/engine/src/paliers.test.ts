@@ -7,11 +7,12 @@ import { RECETTES } from './recettes';
 import { recetteFaisable } from './commande';
 
 describe('PALIERS', () => {
-  it('sont numérotés dans l’ordre, sans trou', () => {
+  it('sont dix, numérotés dans l’ordre, sans trou', () => {
+    expect(PALIERS).toHaveLength(10);
     PALIERS.forEach((p, i) => expect(p.numero).toBe(i + 1));
   });
 
-  it('ouvrent toujours au moins le moule, la pâte et le four', () => {
+  it('ouvrent toujours le moule, la pâte et le four', () => {
     for (const p of PALIERS) {
       expect(p.postes, `palier ${p.numero}`).toContain('moule');
       expect(p.postes).toContain('pate');
@@ -19,15 +20,10 @@ describe('PALIERS', () => {
     }
   });
 
-  it('n’ouvrent que des postes qui existent', () => {
-    for (const p of PALIERS) {
-      for (const poste of p.postes) expect(POSTES).toContain(poste);
-    }
-  });
-
-  it('n’enlèvent jamais un poste déjà ouvert', () => {
+  it('n’ouvrent que des postes qui existent, et n’en retirent jamais', () => {
     let ouverts = new Set<string>();
     for (const p of PALIERS) {
+      for (const poste of p.postes) expect(POSTES).toContain(poste);
       for (const deja of ouverts) {
         expect(p.postes, `palier ${p.numero} a perdu ${deja}`).toContain(deja);
       }
@@ -35,7 +31,14 @@ describe('PALIERS', () => {
     }
   });
 
-  it('ne ralentissent jamais le tapis d’un palier au suivant', () => {
+  it('mettent deux moules sur le tapis dès le premier service', () => {
+    // Le P0 de l’audit : `simultanes: 1` rendait la règle du jeu inerte
+    // pendant six services, soit dix-huit minutes avant que Tartopom
+    // commence. Deux moules dès la première minute, ou ce n’est pas Tartopom.
+    expect((PALIERS[0] as { simultanes: number }).simultanes).toBe(2);
+  });
+
+  it('ne ralentissent jamais le tapis et ne le désencombrent jamais', () => {
     for (let i = 1; i < PALIERS.length; i += 1) {
       const avant = PALIERS[i - 1];
       const apres = PALIERS[i];
@@ -45,20 +48,72 @@ describe('PALIERS', () => {
     }
   });
 
+  it('ne bougent jamais plus de deux des trois leviers d’un palier au suivant', () => {
+    // La difficulté monte sur trois leviers — **catalogue**, **densité**,
+    // **vitesse** — et la conception demande « un seul à la fois ». Elle y
+    // déroge elle-même à cinq services, où le catalogue et la vitesse montent
+    // ensemble (4, 7, 8, 9) ou le catalogue et la densité (6). Deux leviers,
+    // jamais trois : ce test tient la borne que la table respecte vraiment.
+    //
+    // On compte les leviers et non les champs : élargir les formes et les
+    // parfums au même service, c'est ouvrir le catalogue une fois, pas deux.
+    const leviers = (p: (typeof PALIERS)[number]) => ({
+      catalogue: [
+        p.formes.length,
+        p.parfums.length,
+        p.etagesMax,
+        p.glacages.length,
+        p.decors.length,
+        p.decorsMin,
+        p.decorsMax,
+      ].join('·'),
+      densite: `${p.simultanes}·${p.ecart}`,
+      vitesse: p.traversee,
+    });
+    for (let i = 1; i < PALIERS.length; i += 1) {
+      const a = leviers(PALIERS[i - 1] as (typeof PALIERS)[number]);
+      const b = leviers(PALIERS[i] as (typeof PALIERS)[number]);
+      const bouges = (['catalogue', 'densite', 'vitesse'] as const).filter(
+        (cle) => a[cle] !== b[cle],
+      ).length;
+      expect(bouges, `du palier ${i} au ${i + 1}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('donnent deux à quatre choix par poste, jamais plus', () => {
+    // Loi 3 de la conception : la richesse vient de la combinaison et de la
+    // densité, pas du catalogue.
+    for (const p of PALIERS) {
+      expect(p.formes.length, `formes, palier ${p.numero}`).toBeLessThanOrEqual(4);
+      expect(p.parfums.length, `parfums, palier ${p.numero}`).toBeLessThanOrEqual(4);
+      expect(p.glacages.length, `glaçages, palier ${p.numero}`).toBeLessThanOrEqual(4);
+      expect(p.decors.length, `décors, palier ${p.numero}`).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('commencent par les deux formes et les deux parfums les plus distincts', () => {
+    // rond/carré ne diffèrent que de 16 % de rayon aux flancs : la pire paire
+    // du catalogue ne peut pas être la première qu’on montre.
+    expect((PALIERS[0] as { formes: readonly string[] }).formes).toEqual(['rond', 'coeur']);
+    expect((PALIERS[0] as { parfums: readonly string[] }).parfums).toEqual([
+      'vanille',
+      'chocolat',
+    ]);
+  });
+
   it('laissent toujours de quoi fabriquer ce qu’ils demandent', () => {
     for (const p of PALIERS) {
       expect(p.formes.length, `palier ${p.numero}`).toBeGreaterThan(0);
       expect(p.parfums.length).toBeGreaterThan(0);
       expect(p.glacages.length).toBeGreaterThan(0);
-      expect(p.finitions.length).toBeGreaterThan(0);
       expect(p.etagesMin).toBeGreaterThanOrEqual(1);
       expect(p.etagesMax).toBeGreaterThanOrEqual(p.etagesMin);
       expect(p.decorsMax).toBeGreaterThanOrEqual(p.decorsMin);
-      expect(p.decors.length).toBeGreaterThanOrEqual(p.decorsMin);
+      expect(p.decors.length).toBeGreaterThanOrEqual(p.decorsMax);
     }
   });
 
-  it('gardent le tapis assez long pour que deux moules ne se chevauchent pas', () => {
+  it('gardent le tapis assez long pour que les moules ne se chevauchent pas', () => {
     for (const p of PALIERS) {
       expect(p.ecart * (p.simultanes - 1), `palier ${p.numero}`).toBeLessThan(1);
     }
@@ -72,8 +127,7 @@ describe('PALIERS', () => {
   });
 
   it('donnent au dernier palier un quota qu’on n’atteint pas : c’est la croisière', () => {
-    const dernier = PALIERS[PALIERS.length - 1];
-    expect(dernier?.quota).toBeGreaterThan(100);
+    expect((PALIERS[PALIERS.length - 1] as { quota: number }).quota).toBeGreaterThan(100);
   });
 });
 
@@ -92,22 +146,18 @@ describe('palier', () => {
 describe('criteresDuPalier', () => {
   it('ne juge que sur des postes ouverts', () => {
     for (const p of PALIERS) {
-      const criteres = criteresDuPalier(p);
-      const ouverts = new Set(p.postes);
-      if (criteres.includes('glacage')) expect(ouverts.has('glacage')).toBe(true);
-      if (criteres.includes('decor')) expect(ouverts.has('decor')).toBe(true);
-      if (criteres.includes('finition')) expect(ouverts.has('finition')).toBe(true);
+      for (const critere of criteresDuPalier(p)) {
+        const poste = { forme: 'moule', etages: 'pate', glacage: 'glacage', decor: 'decor' }[
+          critere
+        ];
+        expect(p.postes, `palier ${p.numero}`).toContain(poste);
+      }
     }
   });
 
-  it('ne juge pas la garniture tant qu’un seul étage est possible', () => {
-    for (const p of PALIERS) {
-      if (p.etagesMax < 2) expect(criteresDuPalier(p)).not.toContain('garniture');
-    }
-  });
-
-  it('en donne toujours au moins un', () => {
-    for (const p of PALIERS) expect(criteresDuPalier(p).length).toBeGreaterThan(0);
+  it('en donne deux au premier service et quatre au dernier', () => {
+    expect(criteresDuPalier(palier(1))).toEqual(['forme', 'etages']);
+    expect(criteresDuPalier(palier(10))).toEqual(['forme', 'etages', 'glacage', 'decor']);
   });
 });
 

@@ -1,18 +1,22 @@
 /**
  * La montée en difficulté, écrite comme une carrière.
  *
- * Le premier palier n'ouvre que trois postes et trois formes. C'est délibéré :
- * les sept pupitres au complet, servis d'un bloc à quelqu'un qui découvre,
- * donnent un tableau de bord d'avion, pas un jeu. Chaque palier ajoute
- * exactement une chose, et la fait pratiquer avant d'en ajouter une autre.
+ * Trois leviers, et **un seul à la fois** : le catalogue (combien de choix par
+ * poste), la densité (combien de moules sur le tapis), la vitesse. C'est ce que
+ * Comfy Cakes fait mal — tout à la fois, par palier — et ce que Tartopom v1
+ * faisait à l'envers : le contenu d'abord, la densité au septième service.
  *
- * Les trois derniers n'ajoutent plus de poste : ils reprennent tout ce qui
- * existe et enlèvent du temps, puis de la mémoire. C'est là que le jeu cesse
- * d'être une liste de courses et devient un métier.
+ * La correction la plus importante de v2 tient dans une ligne : `simultanes: 2`
+ * **dès le premier service**. La règle du jeu — un réglage appartient à la
+ * machine — n'existe que si deux moules se disputent la même molette. Avec un
+ * seul moule sur le tapis, on règle tout d'avance et il ne se passe rien ;
+ * l'audit de v1 a mesuré dix-huit minutes de ce rien avant que le jeu commence.
+ *
+ * Les nombres de `traversee` ont été réglés par simulation (`simulation.ts`),
+ * avec une cible : un service dure entre 1 min 30 et 3 min.
  */
 
-import type { Decor, Finition, Forme, Garniture, Glacage, Parfum } from './gateau';
-import { DECORS, FINITIONS, FORMES, GARNITURES, GLACAGES, PARFUMS } from './gateau';
+import type { Decor, Forme, Glacage, Parfum } from './gateau';
 import type { Poste } from './postes';
 
 export interface Palier {
@@ -24,9 +28,7 @@ export interface Palier {
   postes: Poste[];
   formes: readonly Forme[];
   parfums: readonly Parfum[];
-  garnitures: readonly Garniture[];
   glacages: readonly Glacage[];
-  finitions: readonly Finition[];
   decors: readonly Decor[];
   etagesMin: number;
   etagesMax: number;
@@ -38,222 +40,207 @@ export interface Palier {
   simultanes: number;
   /** Écart minimal entre deux moules, en fraction de tapis. */
   ecart: number;
-  /**
-   * La carte de commande se retourne quand le moule a dépassé cette fraction
-   * du tapis. 1 veut dire qu'elle reste lisible jusqu'au bout.
-   */
-  memoire: number;
-  /** Gâteaux à livrer avant le palier suivant. */
+  /** Gâteaux à livrer avant le palier suivant, en nuit blanche. */
   quota: number;
 }
 
-const TROIS_FORMES: readonly Forme[] = ['rond', 'carre', 'coeur'];
-const QUATRE_FORMES: readonly Forme[] = ['rond', 'carre', 'coeur', 'etoile'];
-const TROIS_PARFUMS: readonly Parfum[] = ['vanille', 'chocolat', 'fraise'];
-const QUATRE_PARFUMS: readonly Parfum[] = ['vanille', 'chocolat', 'fraise', 'pistache'];
-const GLACAGES_COURTS: readonly Glacage[] = ['aucun', 'vanille', 'chocolat', 'fraise'];
-const TROIS_DECORS: readonly Decor[] = ['vermicelles', 'pepites', 'cerise'];
-const CINQ_DECORS: readonly Decor[] = ['vermicelles', 'pepites', 'cerise', 'noisettes', 'perles'];
+/** La traversée de référence. `vitesse` de la conception vaut `BASE / traversee`. */
+const BASE = 30;
 
 /**
- * Les six moules et les six parfums d'origine.
+ * **Rond et cœur d'abord, jamais rond et carré.**
  *
- * Quand le catalogue est passé à huit de chaque, ouvrir d'un coup les huit au
- * cinquième palier aurait fait un saut de deux nouveautés simultanées, ce qui
- * est exactement ce que la progression s'interdit. Les six d'abord, les deux
- * derniers au septième — le losange et la lune arrivent donc avec le troisième
- * étage, et l'abricot et la framboise avec eux.
+ * L'audit (P3) a mesuré que rond et carré ne se distinguent que par 16 % de
+ * rayon aux flancs, aplatis à 0,42 en perspective : c'est la paire la plus
+ * coûteuse du catalogue, et la donner en premier serait choisir le pire départ
+ * possible. Le carré arrive au service 4, l'étoile au 8.
  */
-const SIX_FORMES: readonly Forme[] = ['rond', 'carre', 'coeur', 'etoile', 'fleur', 'trefle'];
-const SIX_PARFUMS: readonly Parfum[] = [
-  'vanille',
-  'chocolat',
-  'fraise',
-  'pistache',
-  'citron',
-  'myrtille',
-];
+const F2: readonly Forme[] = ['rond', 'coeur'];
+const F3: readonly Forme[] = ['rond', 'coeur', 'carre'];
+const F4: readonly Forme[] = ['rond', 'coeur', 'carre', 'etoile'];
+
+/** Vanille (77 % de luminance) et chocolat (9 %) d'abord : les deux extrêmes. */
+const P2: readonly Parfum[] = ['vanille', 'chocolat'];
+const P3: readonly Parfum[] = ['vanille', 'chocolat', 'fraise'];
+const P4: readonly Parfum[] = ['vanille', 'chocolat', 'fraise', 'pistache'];
+
+/**
+ * `aucun` compte comme un choix, parce que c'en est un : « Sans glaçage est une
+ * commande, pas un oubli ». Au service 3 il n'y a donc que deux boutons, et
+ * `fraise` n'est pas encore un parfum de pâte — ce qui rend le glaçage lisible
+ * sans ambiguïté le jour où il ouvre.
+ */
+const G1: readonly Glacage[] = ['aucun'];
+const G2: readonly Glacage[] = ['aucun', 'fraise'];
+const G3: readonly Glacage[] = ['aucun', 'fraise', 'chocolat'];
+const G4: readonly Glacage[] = ['aucun', 'fraise', 'chocolat', 'vanille'];
+
+const D2: readonly Decor[] = ['cerise', 'vermicelles'];
+const D3: readonly Decor[] = ['cerise', 'vermicelles', 'pepites'];
+const D4: readonly Decor[] = ['cerise', 'vermicelles', 'pepites', 'perles'];
 
 /** Le socle : tout fermé, tout au plus simple. Chaque palier n'écrit que ce qu'il change. */
 const SOCLE: Omit<Palier, 'numero' | 'titre' | 'devise'> = {
   postes: ['moule', 'pate', 'four'],
-  formes: TROIS_FORMES,
-  parfums: TROIS_PARFUMS,
-  garnitures: ['aucune'],
-  glacages: ['aucun'],
-  finitions: ['lisse'],
+  formes: F2,
+  parfums: P2,
+  glacages: G1,
   decors: [],
   etagesMin: 1,
   etagesMax: 1,
   decorsMin: 0,
   decorsMax: 0,
-  traversee: 26,
-  simultanes: 1,
+  traversee: BASE,
+  simultanes: 2,
   ecart: 0.5,
-  memoire: 1,
-  quota: 4,
+  quota: 5,
 };
+
+const AVEC_GLACAGE: Poste[] = ['moule', 'pate', 'four', 'glacage'];
+const TOUT: Poste[] = ['moule', 'pate', 'four', 'glacage', 'decor'];
 
 export const PALIERS: readonly Palier[] = [
   {
     ...SOCLE,
     numero: 1,
     titre: 'Apprenti',
-    devise: 'Trois moules, trois pâtes, un four. On apprend le geste.',
+    devise: 'Deux moules sur le tapis, deux pâtes, un four. Tout Tartopom est là.',
   },
   {
     ...SOCLE,
     numero: 2,
     titre: 'Commis',
-    devise: 'Le glaçage ouvre. « Sans glaçage » est une commande, pas un oubli.',
-    postes: ['moule', 'pate', 'four', 'glacage'],
-    glacages: GLACAGES_COURTS,
-    quota: 5,
+    devise: 'Les étages : le bec à pâte se presse une fois, ou deux.',
+    etagesMax: 2,
   },
   {
     ...SOCLE,
     numero: 3,
     titre: 'Tourier',
-    devise: 'Le catalogue s’ouvre : quatre moules, quatre pâtes, et ça va plus vite.',
-    postes: ['moule', 'pate', 'four', 'glacage'],
-    formes: QUATRE_FORMES,
-    parfums: QUATRE_PARFUMS,
-    glacages: GLACAGES,
-    traversee: 24,
-    quota: 5,
+    devise: 'Le glaçage ouvre. « Sans glaçage » est une commande, pas un oubli.',
+    postes: AVEC_GLACAGE,
+    etagesMax: 2,
+    glacages: G2,
   },
   {
     ...SOCLE,
     numero: 4,
     titre: 'Pâtissier',
-    devise: 'Deux étages, et de quoi les coller. Le bec à pâte se presse deux fois.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage'],
-    formes: QUATRE_FORMES,
-    parfums: QUATRE_PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
+    devise: 'Un moule et un parfum de plus : le carré, et la fraise.',
+    postes: AVEC_GLACAGE,
+    formes: F3,
+    parfums: P3,
     etagesMax: 2,
-    traversee: 24,
-    quota: 5,
+    glacages: G2,
+    traversee: 27,
   },
   {
     ...SOCLE,
     numero: 5,
     titre: 'Chef de partie',
-    devise: 'La finition ouvre : lisse, en vagues ou en gouttes.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition'],
-    formes: SIX_FORMES,
-    parfums: SIX_PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
+    devise: 'Le décor ouvre. Un seul à la fois, pour l’instant.',
+    postes: TOUT,
+    formes: F3,
+    parfums: P3,
     etagesMax: 2,
-    traversee: 23,
+    glacages: G2,
+    decors: D2,
+    decorsMax: 1,
+    traversee: 27,
     quota: 6,
   },
   {
     ...SOCLE,
     numero: 6,
     titre: 'Second',
-    devise: 'Le décor ouvre. Un seul à la fois, pour l’instant.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: SIX_FORMES,
-    parfums: SIX_PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
-    decors: TROIS_DECORS,
-    etagesMax: 2,
+    devise: 'Trois moules en même temps, et un troisième étage.',
+    postes: TOUT,
+    formes: F3,
+    parfums: P3,
+    etagesMax: 3,
+    glacages: G3,
+    decors: D2,
     decorsMax: 1,
-    traversee: 23,
+    simultanes: 3,
+    ecart: 0.33,
+    traversee: 27,
     quota: 6,
   },
   {
     ...SOCLE,
     numero: 7,
     titre: 'Chef',
-    devise: 'Le losange, la lune, l’abricot et la framboise. Trois étages, et un deuxième moule.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: FORMES,
-    parfums: PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
-    decors: CINQ_DECORS,
+    devise: 'La pistache, et un décor de plus. Le tapis prend de la vitesse.',
+    postes: TOUT,
+    formes: F3,
+    parfums: P4,
     etagesMax: 3,
+    glacages: G3,
+    decors: D3,
     decorsMax: 2,
-    traversee: 22,
-    simultanes: 2,
-    ecart: 0.42,
+    simultanes: 3,
+    ecart: 0.33,
+    traversee: 25,
     quota: 6,
   },
   {
     ...SOCLE,
     numero: 8,
     titre: 'Chef de cuisine',
-    devise: 'Tout le catalogue, trois décors, et le tapis ne ralentit plus.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: FORMES,
-    parfums: PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
-    decors: DECORS,
+    devise: 'L’étoile, et le glaçage vanille. Le catalogue est complet.',
+    postes: TOUT,
+    formes: F4,
+    parfums: P4,
     etagesMax: 3,
-    decorsMax: 3,
-    traversee: 20,
-    simultanes: 2,
-    ecart: 0.38,
+    glacages: G4,
+    decors: D3,
+    decorsMax: 2,
+    simultanes: 3,
+    ecart: 0.33,
+    traversee: 23,
     quota: 7,
   },
   {
     ...SOCLE,
     numero: 9,
     titre: 'Chef étoilé',
-    devise: 'Trois moules en même temps. La molette ne sera jamais au bon endroit.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: FORMES,
-    parfums: PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
-    decors: DECORS,
-    etagesMin: 1,
+    devise: 'Un quatrième décor, et le tapis ne ralentit plus.',
+    postes: TOUT,
+    formes: F4,
+    parfums: P4,
     etagesMax: 3,
+    glacages: G4,
+    decors: D4,
     decorsMin: 1,
-    decorsMax: 3,
-    traversee: 19,
+    decorsMax: 2,
     simultanes: 3,
-    ecart: 0.3,
+    ecart: 0.33,
+    traversee: 21.5,
     quota: 8,
   },
   {
     ...SOCLE,
     numero: 10,
-    titre: 'Mémoire du chef',
-    devise: 'La carte se retourne à mi-tapis. À vous de vous souvenir.',
-    postes: ['moule', 'pate', 'garniture', 'four', 'glacage', 'finition', 'decor'],
-    formes: FORMES,
-    parfums: PARFUMS,
-    garnitures: GARNITURES,
-    glacages: GLACAGES,
-    finitions: FINITIONS,
-    decors: DECORS,
-    etagesMin: 1,
+    titre: 'Le coup de feu',
+    devise: 'Rien de neuf : tout, plus vite, et plus longtemps.',
+    postes: TOUT,
+    formes: F4,
+    parfums: P4,
     etagesMax: 3,
+    glacages: G4,
+    decors: D4,
     decorsMin: 1,
-    decorsMax: 3,
-    traversee: 18,
+    decorsMax: 2,
     simultanes: 3,
-    ecart: 0.3,
-    memoire: 0.45,
+    ecart: 0.33,
+    traversee: 20,
     quota: 999,
   },
 ];
 
 /**
  * Le palier numéro `n`, en s'arrêtant au dernier. Le dixième ne se termine
- * jamais : c'est le régime de croisière, et le score y est la seule mesure.
+ * jamais en nuit blanche : c'est le régime de croisière.
  */
 export function palier(numero: number): Palier {
   const index = Math.min(Math.max(1, Math.floor(numero)), PALIERS.length) - 1;

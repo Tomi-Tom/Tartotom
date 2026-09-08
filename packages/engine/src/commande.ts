@@ -42,18 +42,14 @@ export function recetteFaisable(recette: Recette, p: Palier): boolean {
   if (!p.formes.includes(g.forme)) return false;
   if (g.couches.length < p.etagesMin || g.couches.length > p.etagesMax) return false;
   if (!g.couches.every((parfum) => p.parfums.includes(parfum))) return false;
-  if (g.garniture !== 'aucune' && (!ouverts.has('garniture') || !p.garnitures.includes(g.garniture)))
-    return false;
   if (g.glacage !== 'aucun' && (!ouverts.has('glacage') || !p.glacages.includes(g.glacage)))
     return false;
   if (g.glacage === 'aucun' && !p.glacages.includes('aucun')) return false;
-  if (g.finition !== 'lisse' && (!ouverts.has('finition') || !p.finitions.includes(g.finition)))
-    return false;
   if (g.decors.length > 0 && !ouverts.has('decor')) return false;
   // Le plancher de décors du palier ne s'applique pas ici, seulement le
   // plafond. `decorsMin` existe pour que les tirages au hasard soient exigeants
   // aux derniers paliers ; une recette qu'on a écrite nue — le Cœur brisé, le
-  // Caramel du fond — l'est délibérément, et rien ne justifie de la bannir.
+  // Nature — l'est délibérément, et rien ne justifie de la bannir.
   if (g.decors.length > p.decorsMax) return false;
   if (!g.decors.every((d) => p.decors.includes(d))) return false;
   return true;
@@ -67,10 +63,8 @@ export function tirerGateau(alea: Alea, p: Palier): Gateau {
   return canoniser({
     forme: parmi(alea, p.formes),
     couches,
-    garniture: etages >= 2 ? parmi(alea, p.garnitures) : 'aucune',
     cuisson: 'dore',
     glacage: parmi(alea, p.glacages),
-    finition: parmi(alea, p.finitions),
     decors: quelquesUns(alea, p.decors, nbDecors),
   });
 }

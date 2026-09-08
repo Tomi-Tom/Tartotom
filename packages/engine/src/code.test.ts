@@ -10,27 +10,35 @@ import { RECETTES } from './recettes';
 const exemple: Gateau = {
   forme: 'trefle',
   couches: ['myrtille', 'citron', 'pistache'],
-  garniture: 'caramel',
   cuisson: 'pale',
   glacage: 'chocolat',
-  finition: 'ondule',
   decors: ['vermicelles', 'bougie'],
 };
 
 describe('CHAMPS', () => {
   it('tient dans les trente-cinq bits que sept signes en base 32 portent', () => {
-    const bits = CHAMPS.reduce((total, c) => total + c.bits, 0);
-    expect(bits).toBeLessThanOrEqual(BITS_DISPONIBLES);
-    // La marge est volontairement affirmée : le jour où elle tombe à zéro, ce
-    // test échoue avant que quelqu'un n'ait rogné un champ pour faire tenir un
-    // catalogue de plus, ce qui invaliderait tous les codes déjà partagés.
-    expect(BITS_DISPONIBLES - bits).toBeGreaterThanOrEqual(1);
+    const utilises = CHAMPS.reduce((somme, c) => somme + c.bits, 0);
+    expect(utilises).toBeLessThanOrEqual(BITS_DISPONIBLES);
+  });
+
+  it('garde sept bits de marge : la place que les deux postes supprimés rendent', () => {
+    // v1 en avait deux, et le README avertissait que le jour où ils
+    // manqueraient il faudrait un huitième signe, pas un rognage. La garniture
+    // et la finition en rendent cinq. Ce test échoue avant qu’on ne rogne.
+    const utilises = CHAMPS.reduce((somme, c) => somme + c.bits, 0);
+    expect(BITS_DISPONIBLES - utilises).toBe(7);
   });
 
   it('donne à chaque champ assez de bits pour son catalogue', () => {
     for (const champ of CHAMPS) {
-      expect(champ.valeurs, `champ ${champ.nom}`).toBeLessThanOrEqual(2 ** champ.bits);
+      expect(2 ** champ.bits, champ.nom).toBeGreaterThanOrEqual(champ.valeurs);
     }
+  });
+
+  it('ne décrit plus ni garniture ni finition', () => {
+    const noms = CHAMPS.map((c) => c.nom);
+    expect(noms).not.toContain('garniture');
+    expect(noms).not.toContain('finition');
   });
 });
 

@@ -7,32 +7,32 @@
  * bout la redessine.
  *
  * Sept signes en base 32 portent **trente-cinq** bits ; le codage en occupe
- * trente-trois, découpés ainsi, du poids fort au poids faible :
+ * vingt-huit, découpés ainsi, du poids fort au poids faible :
  *
  *     forme     3 bits   (8 valeurs)
  *     étages    2 bits   (0 à 3)
  *     couche 1  3 bits   parfum, 0 si l'étage n'existe pas
  *     couche 2  3 bits
  *     couche 3  3 bits
- *     garniture 3 bits   (5 valeurs)
  *     cuisson   2 bits   (4 valeurs)
  *     glaçage   4 bits   (9 valeurs, dont « aucun »)
- *     finition  2 bits   (3 valeurs)
  *     décors    8 bits   un bit par décor du catalogue
  *
- * Le glaçage a pris un bit de plus le jour où le catalogue est passé à huit
- * parfums : « aucun » et huit teintes font neuf valeurs, et neuf ne rentre pas
- * dans trois bits. Les deux bits qui restent libres sont la marge pour la
- * prochaine fois — mais **il n'y en a que deux**, et le jour où ils manqueront,
- * il faudra un huitième signe, pas un rognage.
+ * Il reste **sept** bits de marge. v1 n'en avait que deux, et son README
+ * avertissait que le jour où ils manqueraient il faudrait un huitième signe,
+ * pas un rognage : la garniture et la finition en rendent cinq d'un coup.
+ *
+ * Les codes de v1 ne sont plus valables ; c'est assumé, le jeu n'a pas encore
+ * de public à qui ils manqueraient, et le carnet repart de zéro plutôt que de
+ * relire des codes qui décriraient autre chose que ce qu'ils disent.
  *
  * Ajouter une valeur à un catalogue reste possible tant qu'elle rentre dans son
  * champ ; un test refuse la construction sinon, parce qu'un dépassement
  * silencieux rendrait faux tous les codes déjà partagés.
  */
 
-import type { Cuisson, Decor, Finition, Forme, Garniture, Gateau, Glacage, Parfum } from './gateau';
-import { CUISSONS, DECORS, FINITIONS, FORMES, GARNITURES, GLACAGES, PARFUMS, canoniser } from './gateau';
+import type { Cuisson, Decor, Forme, Gateau, Glacage, Parfum } from './gateau';
+import { CUISSONS, DECORS, FORMES, GLACAGES, PARFUMS, canoniser } from './gateau';
 
 /** Combien de bits chaque champ occupe, dans l'ordre de l'écriture. */
 export const CHAMPS = [
@@ -41,10 +41,8 @@ export const CHAMPS = [
   { nom: 'couche1', bits: 3, valeurs: PARFUMS.length },
   { nom: 'couche2', bits: 3, valeurs: PARFUMS.length },
   { nom: 'couche3', bits: 3, valeurs: PARFUMS.length },
-  { nom: 'garniture', bits: 3, valeurs: GARNITURES.length },
   { nom: 'cuisson', bits: 2, valeurs: CUISSONS.length },
   { nom: 'glacage', bits: 4, valeurs: GLACAGES.length },
-  { nom: 'finition', bits: 2, valeurs: FINITIONS.length },
   { nom: 'decors', bits: 8, valeurs: 2 ** DECORS.length },
 ] as const;
 
@@ -84,10 +82,8 @@ export function empaqueter(gateau: Gateau): number {
     couches[0] as number,
     couches[1] as number,
     couches[2] as number,
-    indexOuZero(GARNITURES, g.garniture),
     indexOuZero(CUISSONS, g.cuisson),
     indexOuZero(GLACAGES, g.glacage),
-    indexOuZero(FINITIONS, g.finition),
     masque,
   ];
 
@@ -115,16 +111,14 @@ export function depaqueter(n: number): Gateau {
   const couches: Parfum[] = [];
   for (let i = 0; i < etages; i += 1) couches.push(parfumDe(lus[2 + i] as number));
 
-  const masque = lus[9] as number;
+  const masque = lus[7] as number;
   const decors: Decor[] = DECORS.filter((_, rang) => Math.floor(masque / 2 ** rang) % 2 === 1);
 
   return canoniser({
     forme: (FORMES[lus[0] as number] ?? FORMES[0]) as Forme,
     couches,
-    garniture: (GARNITURES[lus[5] as number] ?? GARNITURES[0]) as Garniture,
-    cuisson: (CUISSONS[lus[6] as number] ?? CUISSONS[0]) as Cuisson,
-    glacage: (GLACAGES[lus[7] as number] ?? GLACAGES[0]) as Glacage,
-    finition: (FINITIONS[lus[8] as number] ?? FINITIONS[0]) as Finition,
+    cuisson: (CUISSONS[lus[5] as number] ?? CUISSONS[0]) as Cuisson,
+    glacage: (GLACAGES[lus[6] as number] ?? GLACAGES[0]) as Glacage,
     decors,
   });
 }

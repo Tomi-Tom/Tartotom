@@ -3,7 +3,6 @@ import {
   PREAVIS,
   avancer,
   basculerDecor,
-  carteVisible,
   changerDePalier,
   cuissonDe,
   defourner,
@@ -71,11 +70,6 @@ describe('avancer', () => {
     const depart = regler(nouvelleChaine(1, 3), 'moule', 'coeur');
     const { chaine } = jusquA(depart, (c) => c.pieces.length > 0);
     expect(chaine.pieces[0]?.gateau.forme).toBe('coeur');
-  });
-
-  it('ne fait pas entrer deux moules quand le palier n’en autorise qu’un', () => {
-    const { chaine } = jusquA(nouvelleChaine(1, 3), (c) => c.temps > 12);
-    expect(chaine.pieces.length).toBeLessThanOrEqual(1);
   });
 
   it('en fait entrer trois au dernier palier', () => {
@@ -287,17 +281,101 @@ describe('changerDePalier', () => {
   });
 });
 
-describe('carteVisible', () => {
-  it('reste lisible jusqu’au bout dans les paliers ordinaires', () => {
-    const chaine = amenerAu(nouvelleChaine(8, 4), 'decor');
-    const piece = chaine.pieces[0];
-    expect(piece && carteVisible(chaine, piece)).toBe(true);
+describe('la fenêtre du moule', () => {
+  it('laisse le moule suivre la molette tant qu’il n’a pas franchi le poste', () => {
+    // Le P0 de v1 : la forme était scellée à x = 0, à la milliseconde de
+    // l’entrée. Deux chances sur trois de perdre le premier gâteau de chaque
+    // service sans avoir pu rien faire.
+    let c = nouvelleChaine(1, 7, undefined, 6);
+    c = avancer(c, 1 / 60).chaine;
+    const piece = c.pieces[0];
+    expect(piece).toBeDefined();
+    expect(piece?.passes).toEqual([]);
+
+    c = regler(c, 'moule', 'coeur');
+    c = avancer(c, 1 / 60).chaine;
+    expect(c.pieces[0]?.gateau.forme).toBe('coeur');
+
+    c = regler(c, 'moule', 'rond');
+    c = avancer(c, 1 / 60).chaine;
+    expect(c.pieces[0]?.gateau.forme).toBe('rond');
   });
 
-  it('se retourne à mi-tapis au dernier palier', () => {
-    const chaine = amenerAu(nouvelleChaine(10, 4), 'glacage');
-    const piece = chaine.pieces[0];
-    expect(piece && carteVisible(chaine, piece)).toBe(false);
+  it('verrouille la forme au franchissement, et la molette n’y peut plus rien', () => {
+    let c = nouvelleChaine(1, 7, undefined, 6);
+    c = regler(c, 'moule', 'coeur');
+    c = jusquA(c, (x) => (x.pieces[0]?.passes.includes('moule') ?? false)).chaine;
+    expect(c.pieces[0]?.gateau.forme).toBe('coeur');
+
+    c = regler(c, 'moule', 'rond');
+    c = avancer(c, 0.5).chaine;
+    expect(c.pieces[0]?.gateau.forme).toBe('coeur');
+  });
+
+  it('donne au joueur au moins trois secondes pour tourner la molette', () => {
+    const p = palier(1);
+    const secondes = repereDe('moule').position * p.traversee;
+    expect(secondes).toBeGreaterThanOrEqual(3);
+  });
+
+  it('annonce le verrouillage comme n’importe quel autre prélèvement', () => {
+    let c = nouvelleChaine(1, 7, undefined, 6);
+    c = regler(c, 'moule', 'coeur');
+    const vus: string[] = [];
+    for (let i = 0; i < 400; i += 1) {
+      const pas = avancer(c, 1 / 60);
+      c = pas.chaine;
+      for (const f of pas.franchissements) if (f.poste === 'moule') vus.push(f.valeur ?? '');
+      if (vus.length > 0) break;
+    }
+    expect(vus[0]).toBe('cœur');
+  });
+});
+
+describe('les deux molettes', () => {
+  it('n’en compte plus que deux : le moule et le glaçage', () => {
+    const c = nouvelleChaine(3, 11, undefined, 8);
+    expect(Object.keys(c.reglages).sort()).toEqual(['glacage', 'moule']);
+  });
+
+  it('sert deux moules différemment quand la molette tourne entre les deux', () => {
+    let c = nouvelleChaine(3, 11, undefined, 8);
+    c = regler(c, 'glacage', 'fraise');
+    c = jusquA(c, (x) => x.pieces.some((p) => p.passes.includes('glacage'))).chaine;
+    const premier = c.pieces.find((p) => p.passes.includes('glacage'));
+    expect(premier?.gateau.glacage).toBe('fraise');
+
+    // Avec un écart d'un demi-tapis et le glaçage à 0,8, le premier moule est
+    // déjà en vitrine quand le second franchit le poste : on lit donc les
+    // livraisons, pas le tapis.
+    c = regler(c, 'glacage', 'aucun');
+    const { livraisons } = jusquA(c, (x) => x.temps > 60);
+    expect(livraisons.length).toBeGreaterThanOrEqual(2);
+    expect(livraisons[0]?.piece.id).toBe(premier?.id);
+    expect(livraisons[0]?.piece.gateau.glacage).toBe('fraise');
+    expect(livraisons[1]?.piece.gateau.glacage).toBe('aucun');
+  });
+});
+
+describe('la densité', () => {
+  it('met deux moules sur le tapis au premier service, et pas un', () => {
+    let c = nouvelleChaine(1, 3, undefined, 12);
+    let vuADeux = false;
+    for (let i = 0; i < 60 * 90 && !vuADeux; i += 1) {
+      c = avancer(c, 1 / 60).chaine;
+      if (c.pieces.length >= 2) vuADeux = true;
+    }
+    expect(vuADeux, 'jamais deux moules sur le tapis au service 1').toBe(true);
+  });
+
+  it('en met trois au sixième', () => {
+    let c = nouvelleChaine(6, 3, undefined, 12);
+    let max = 0;
+    for (let i = 0; i < 60 * 120; i += 1) {
+      c = avancer(c, 1 / 60).chaine;
+      max = Math.max(max, c.pieces.length);
+    }
+    expect(max).toBe(3);
   });
 });
 
@@ -306,10 +384,8 @@ describe('mode Défi', () => {
     const cible: Gateau = canoniser({
       forme: 'fleur',
       couches: ['citron', 'vanille'],
-      garniture: 'creme',
       cuisson: 'dore',
       glacage: 'myrtille',
-      finition: 'ondule',
       decors: ['perles'],
     });
     const chaine = nouvelleChaine(10, 77, cible);
@@ -342,20 +418,20 @@ describe('franchissements', () => {
       }
       if (vus.includes('decor')) break;
     }
-    // Le moule est prélevé à l'entrée, donc il ne franchit pas de seuil : les
-    // six autres postes, eux, passent tous, et dans l'ordre du tapis.
-    expect(vus).toEqual(['pate', 'garniture', 'four', 'glacage', 'finition', 'decor']);
+    // Le moule aussi franchit un seuil désormais : c'est sa fenêtre qui se
+    // ferme. Les cinq postes passent tous, et dans l'ordre du tapis.
+    expect(vus).toEqual(['moule', 'pate', 'four', 'glacage', 'decor']);
   });
 
   it('porte la valeur scellée, en clair, pour les postes qui prélèvent', () => {
-    let chaine = regler(nouvelleChaine(8, 11), 'glacage', 'framboise');
+    let chaine = regler(nouvelleChaine(8, 11), 'glacage', 'chocolat');
     for (let i = 0; i < 3000; i += 1) {
       const pas = avancer(chaine, 1 / 60);
       chaine = pas.chaine;
       const glacage = pas.franchissements.find((f) => f.poste === 'glacage');
       if (glacage) {
-        expect(glacage.valeur).toBe('framboise');
-        expect(glacage.piece.gateau.glacage).toBe('framboise');
+        expect(glacage.valeur).toBe('chocolat');
+        expect(glacage.piece.gateau.glacage).toBe('chocolat');
         return;
       }
     }

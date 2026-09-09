@@ -8,6 +8,9 @@
  * Dès qu'il y en a deux qui veulent des choses différentes, chaque molette
  * devient un objet qu'on se dispute avec soi-même, et c'est tout le sujet.
  *
+ * Deux molettes seulement : le moule et le glaçage. Le moule a une fenêtre —
+ * sa forme suit la molette sur le tapis, puis se verrouille au franchissement.
+ *
  * Trois postes échappent à la règle et demandent d'être là au bon moment :
  * verser la pâte, défourner, poser les décors. Ils donnent le tempo.
  *
@@ -22,8 +25,9 @@ import type { Commande } from './commande';
 import { tirerCommande } from './commande';
 import type { Critere } from './criteres';
 import { criteresDuPalier } from './criteres';
-import type { Cuisson, Decor, Finition, Forme, Garniture, Gateau, Glacage, Parfum } from './gateau';
+import type { Cuisson, Decor, Forme, Gateau, Glacage, Parfum } from './gateau';
 import { ETAGES_MAX, canoniser, gateauNu, rangerDecors } from './gateau';
+import { nomForme, nomParfum } from './nom';
 import type { Bulletin } from './note';
 import { critereJuste, noter } from './note';
 import type { Palier } from './paliers';
@@ -34,9 +38,7 @@ import { avancementDansLaZone, dansLaZone, repereDe } from './postes';
 /** Ce que les molettes affichent en ce moment. */
 export interface Reglages {
   moule: Forme;
-  garniture: Garniture;
   glacage: Glacage;
-  finition: Finition;
 }
 
 export interface Piece {
@@ -176,12 +178,7 @@ export function nouvelleChaine(
     palier: p,
     temps: 0,
     pieces: [],
-    reglages: {
-      moule: (p.formes[0] ?? 'rond') as Forme,
-      garniture: 'aucune',
-      glacage: 'aucun',
-      finition: 'lisse',
-    },
+    reglages: { moule: (p.formes[0] ?? 'rond') as Forme, glacage: 'aucun' },
     file: [],
     prochainId: 1,
     graine: graine >>> 0,
@@ -197,9 +194,7 @@ export function changerDePalier(chaine: Chaine, numeroPalier: number): Chaine {
   const p = palier(numeroPalier);
   const reglages: Reglages = {
     moule: p.formes.includes(chaine.reglages.moule) ? chaine.reglages.moule : ((p.formes[0] ?? 'rond') as Forme),
-    garniture: p.garnitures.includes(chaine.reglages.garniture) ? chaine.reglages.garniture : 'aucune',
     glacage: p.glacages.includes(chaine.reglages.glacage) ? chaine.reglages.glacage : 'aucun',
-    finition: p.finitions.includes(chaine.reglages.finition) ? chaine.reglages.finition : 'lisse',
   };
   // La file est refaite : les commandes en attente ont été tirées avec l'ancien
   // catalogue, et demanderaient des choses que les nouveaux critères jugeraient
@@ -345,12 +340,10 @@ export function chaineVidee(chaine: Chaine): boolean {
 /** Un poste de réglage vient d'être franchi : le moule emporte la valeur affichée. */
 function prelever(gateau: Gateau, poste: Poste, reglages: Reglages): Gateau {
   switch (poste) {
-    case 'garniture':
-      return { ...gateau, garniture: reglages.garniture };
+    case 'moule':
+      return { ...gateau, forme: reglages.moule };
     case 'glacage':
       return { ...gateau, glacage: reglages.glacage };
-    case 'finition':
-      return { ...gateau, finition: reglages.finition };
     default:
       return gateau;
   }
@@ -366,21 +359,17 @@ function sortieDe(poste: Poste): number {
 const CRITERE_DU_POSTE: Partial<Record<Poste, Critere>> = {
   moule: 'forme',
   pate: 'etages',
-  garniture: 'garniture',
   glacage: 'glacage',
-  finition: 'finition',
   decor: 'decor',
 };
 
 /** Ce qu'un poste vient de sceller, en clair, pour l'annoncer à l'écran. */
 function valeurScellee(gateau: Gateau, poste: Poste): string | null {
   switch (poste) {
-    case 'garniture':
-      return gateau.garniture === 'aucune' ? 'sans garniture' : gateau.garniture;
+    case 'moule':
+      return nomForme(gateau.forme);
     case 'glacage':
-      return gateau.glacage === 'aucun' ? 'sans glaçage' : gateau.glacage;
-    case 'finition':
-      return gateau.finition;
+      return gateau.glacage === 'aucun' ? 'sans glaçage' : nomParfum(gateau.glacage);
     default:
       return null;
   }
@@ -402,6 +391,18 @@ function unPas(
     let gateau = piece.gateau;
     let passes = piece.passes;
     const scelles: Poste[] = [];
+
+    // Le moule suit la molette tant qu'il ne l'a pas franchie.
+    //
+    // v1 scellait la forme à x = 0, à la milliseconde de l'entrée : le premier
+    // gâteau de chaque service était perdu d'avance, et le seul geste que le
+    // jeu exigeait d'abord n'avait aucune fenêtre. Ici la forme se voit changer
+    // sur le tapis pendant qu'on tourne, puis se verrouille au franchissement —
+    // ce qui rend la règle « le réglage appartient à la machine » observable
+    // dès le premier moule, au lieu de la faire deviner.
+    if (!passes.includes('moule')) {
+      gateau = { ...gateau, forme: chaine.reglages.moule };
+    }
 
     for (const poste of ouverts) {
       if (passes.includes(poste)) continue;
@@ -455,7 +456,7 @@ function unPas(
       commande,
       gateau: gateauNu(etat.reglages.moule),
       x: 0,
-      passes: ['moule'],
+      passes: [],
       defourneA: null,
     };
     etat = remplirLaFile({ ...etat, pieces: [...etat.pieces, piece], file: etat.file.slice(1) });
@@ -490,13 +491,4 @@ export function avancer(
     reste -= pas;
   }
   return { chaine: etat, livraisons, franchissements };
-}
-
-/**
- * La carte de commande de cette pièce est-elle encore lisible ?
- * Au dernier palier elle se retourne à mi-tapis, et c'est la seule difficulté
- * du jeu qui ne se règle pas avec des doigts plus rapides.
- */
-export function carteVisible(chaine: Chaine, piece: Piece): boolean {
-  return piece.x < chaine.palier.memoire;
 }

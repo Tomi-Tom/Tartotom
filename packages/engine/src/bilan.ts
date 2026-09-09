@@ -17,16 +17,18 @@
  *
  * — **ce qui va mal tourner**, avant que cela n'arrive. Un poste de réglage est
  *   entièrement prévisible : si la molette du glaçage est sur fraise et que le
- *   moule qui approche veut de la myrtille, on le sait déjà. Avertir avant la
+ *   moule qui approche veut du chocolat, on le sait déjà. Avertir avant la
  *   faute plutôt que sanctionner après est la différence entre une machine
- *   qu'on pilote et une loterie.
+ *   qu'on pilote et une loterie. Le moule y a droit comme le glaçage, depuis
+ *   qu'il a une fenêtre : v1 scellait la forme à l'entrée, et l'avertissement
+ *   arrivait toujours trop tard.
  */
 
 import type { Chaine, Piece } from './chaine';
 import type { Commande } from './commande';
 import type { Critere } from './criteres';
 import type { Gateau } from './gateau';
-import { nomFinition, nomForme, nomGarniture, nomParfum } from './nom';
+import { nomForme, nomParfum } from './nom';
 import { critereJuste } from './note';
 import type { Poste } from './postes';
 
@@ -52,9 +54,7 @@ export interface Case {
 export const POSTE_DU_CRITERE: Record<Critere, Poste> = {
   forme: 'moule',
   etages: 'pate',
-  garniture: 'garniture',
   glacage: 'glacage',
-  finition: 'finition',
   decor: 'decor',
 };
 
@@ -133,12 +133,8 @@ function valeurAffichee(chaine: Chaine, poste: Poste): string | null {
   switch (poste) {
     case 'moule':
       return nomForme(r.moule);
-    case 'garniture':
-      return r.garniture === 'aucune' ? 'sans' : nomGarniture(r.garniture);
     case 'glacage':
       return r.glacage === 'aucun' ? 'sans' : nomParfum(r.glacage);
-    case 'finition':
-      return nomFinition(r.finition);
     default:
       return null;
   }
@@ -150,13 +146,8 @@ function valeurVoulue(commande: Commande, poste: Poste): string | null {
   switch (poste) {
     case 'moule':
       return nomForme(g.forme);
-    case 'garniture':
-      if (g.couches.length < 2) return null;
-      return g.garniture === 'aucune' ? 'sans' : nomGarniture(g.garniture);
     case 'glacage':
       return g.glacage === 'aucun' ? 'sans' : nomParfum(g.glacage);
-    case 'finition':
-      return g.glacage === 'aucun' ? null : nomFinition(g.finition);
     default:
       return null;
   }
@@ -166,12 +157,16 @@ function valeurVoulue(commande: Commande, poste: Poste): string | null {
  * Les molettes qui vont fabriquer une erreur.
  *
  * Pour chaque poste de réglage ouvert, on compare ce qu'il affiche à ce
- * qu'attendent les moules qui ne l'ont pas encore franchi — et, pour le moule,
- * à ce qu'attend la prochaine commande de la file, puisque la forme est prise
- * à l'entrée du tapis.
+ * qu'attend le moule le plus avancé parmi ceux qui ne l'ont pas encore
+ * franchi — c'est lui que la molette servira en premier. Le moule n'est plus
+ * un cas à part : depuis qu'il a une fenêtre (sa forme suit la molette jusqu'à
+ * 0,12 de tapis), l'avertissement « rond → cœur » a le temps de servir.
  *
- * Un poste ne figure qu'une fois : c'est le moule le plus proche qui compte,
- * puisque c'est lui qui franchira le poste en premier.
+ * Tapis vide, ou tous les moules passés : c'est la prochaine commande de la
+ * file qui compte, puisque c'est elle qui l'emportera. `pieceId` vaut alors
+ * `null`.
+ *
+ * Un poste ne figure qu'une fois.
  */
 export function desaccords(chaine: Chaine): Desaccord[] {
   const trouves: Desaccord[] = [];
@@ -181,28 +176,20 @@ export function desaccords(chaine: Chaine): Desaccord[] {
     const affiche = valeurAffichee(chaine, poste);
     if (affiche === null) continue;
 
-    if (poste === 'moule') {
-      const prochaine = chaine.file[0];
-      if (!prochaine) continue;
-      const voulu = valeurVoulue(prochaine, 'moule');
-      if (voulu !== null && voulu !== affiche) {
-        trouves.push({ poste, pieceId: null, affiche, voulu });
-      }
-      continue;
-    }
-
-    // Le moule le plus avancé parmi ceux qui n'ont pas encore franchi ce poste :
-    // c'est celui que la molette servira en premier.
     let cible: Piece | undefined;
     for (const piece of chaine.pieces) {
       if (piece.passes.includes(poste)) continue;
       if (!cible || piece.x > cible.x) cible = piece;
     }
-    if (!cible) continue;
 
-    const voulu = valeurVoulue(cible.commande, poste);
+    // Tapis vide, ou tous les moules ont franchi ce poste : c'est la prochaine
+    // commande de la file qui compte, puisque c'est elle qui l'emportera.
+    const commande = cible?.commande ?? chaine.file[0];
+    if (!commande) continue;
+
+    const voulu = valeurVoulue(commande, poste);
     if (voulu !== null && voulu !== affiche) {
-      trouves.push({ poste, pieceId: cible.id, affiche, voulu });
+      trouves.push({ poste, pieceId: cible?.id ?? null, affiche, voulu });
     }
   }
 

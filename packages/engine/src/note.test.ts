@@ -6,10 +6,8 @@ import { ETOILES_MAX, libelleCritere, noter, resume } from './note';
 const demande: Gateau = {
   forme: 'coeur',
   couches: ['fraise', 'chocolat'],
-  garniture: 'ganache',
   cuisson: 'dore',
   glacage: 'fraise',
-  finition: 'lisse',
   decors: ['cerise'],
 };
 
@@ -17,7 +15,7 @@ const commande: Commande = {
   id: 1,
   gateau: demande,
   client: { nom: 'Alix', graine: 1, humeur: 0 },
-  criteres: ['forme', 'etages', 'garniture', 'glacage', 'finition', 'decor'],
+  criteres: ['forme', 'etages', 'glacage', 'decor'],
 };
 
 describe('noter', () => {
@@ -46,10 +44,8 @@ describe('noter', () => {
     const rate: Gateau = {
       forme: 'carre',
       couches: ['vanille'],
-      garniture: 'aucune',
       cuisson: 'brule',
       glacage: 'aucun',
-      finition: 'lisse',
       decors: [],
     };
     const b = noter(commande, rate);
@@ -69,10 +65,8 @@ describe('noter', () => {
     const simple: Gateau = {
       forme: 'rond',
       couches: ['vanille'],
-      garniture: 'aucune',
       cuisson: 'dore',
       glacage: 'aucun',
-      finition: 'lisse',
       decors: [],
     };
     const commandeSimple: Commande = { ...commande, gateau: simple, criteres: ['forme', 'etages'] };
@@ -85,10 +79,8 @@ describe('noter', () => {
     const vide: Gateau = {
       forme: 'rond',
       couches: [],
-      garniture: 'aucune',
       cuisson: 'cru',
       glacage: 'aucun',
-      finition: 'lisse',
       decors: [],
     };
     const b = noter({ ...commande, criteres: ['etages', 'glacage', 'decor'] }, vide);
@@ -104,23 +96,12 @@ describe('noter', () => {
     expect(ecart?.attendu).toBe('cœur');
     expect(ecart?.obtenu).toBe('étoile');
   });
-
-  it('ne reproche pas une finition sur un gâteau commandé sans glaçage', () => {
-    const sansGlacage: Gateau = { ...demande, glacage: 'aucun', finition: 'gouttes' };
-    const c: Commande = { ...commande, gateau: sansGlacage };
-    const b = noter(c, { ...sansGlacage, finition: 'ondule' });
-    expect(b.parfait).toBe(true);
-  });
 });
 
 describe('libelleCritere', () => {
   it('détaille les étages avec leurs parfums', () => {
     expect(libelleCritere('etages', demande)).toContain('deux étages');
     expect(libelleCritere('etages', demande)).toContain('fraise');
-  });
-
-  it('dit « sans objet » pour une finition sans glaçage', () => {
-    expect(libelleCritere('finition', { ...demande, glacage: 'aucun' })).toBe('sans objet');
   });
 
   it('dit « aucun » plutôt que de rendre une liste vide', () => {

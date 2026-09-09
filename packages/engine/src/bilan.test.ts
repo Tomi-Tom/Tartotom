@@ -12,17 +12,24 @@ import type { Chaine, Piece } from './chaine';
 import { avancer, nouvelleChaine, regler } from './chaine';
 import { CRITERES } from './criteres';
 import type { Commande } from './commande';
-import type { Gateau } from './gateau';
+import type { Forme, Gateau } from './gateau';
 import { canoniser } from './gateau';
+import { nomForme } from './nom';
+import { palier } from './paliers';
 import { POSTES } from './postes';
+
+/** Fait tourner le tapis jusqu'à ce que `condition` soit vraie, ou renonce. */
+function jusquA(depart: Chaine, condition: (c: Chaine) => boolean, limite = 6000): { chaine: Chaine } {
+  let chaine = depart;
+  for (let i = 0; i < limite && !condition(chaine); i += 1) chaine = avancer(chaine, 1 / 60).chaine;
+  return { chaine };
+}
 
 const voulu: Gateau = canoniser({
   forme: 'coeur',
   couches: ['fraise', 'chocolat'],
-  garniture: 'ganache',
   cuisson: 'dore',
   glacage: 'myrtille',
-  finition: 'gouttes',
   decors: ['cerise'],
 });
 
@@ -30,7 +37,7 @@ const commande: Commande = {
   id: 1,
   gateau: voulu,
   client: { nom: 'Alix', graine: 7, humeur: 0 },
-  criteres: ['forme', 'etages', 'garniture', 'glacage', 'finition', 'decor'],
+  criteres: ['forme', 'etages', 'glacage', 'decor'],
 };
 
 function piece(gateau: Gateau, passes: Piece['passes']): Piece {
@@ -96,7 +103,7 @@ describe('dejaRates et irrattrapable', () => {
   });
 
   it('ne déclarent pas perdu un gâteau qui peut encore s’en tirer', () => {
-    // Deux critères faux sur six : la note peut encore dépasser deux étoiles.
+    // Deux critères faux sur quatre : la note peut encore atteindre deux étoiles.
     const rate = canoniser({ ...voulu, forme: 'rond', glacage: 'citron' });
     expect(irrattrapable(piece(rate, ['moule', 'glacage']))).toBe(false);
   });
@@ -105,13 +112,11 @@ describe('dejaRates et irrattrapable', () => {
     const rate = canoniser({
       forme: 'rond',
       couches: ['vanille'],
-      garniture: 'aucune',
       cuisson: 'dore',
       glacage: 'citron',
-      finition: 'lisse',
       decors: [],
     });
-    expect(irrattrapable(piece(rate, ['moule', 'pate', 'garniture', 'glacage']))).toBe(true);
+    expect(irrattrapable(piece(rate, ['moule', 'pate', 'glacage']))).toBe(true);
   });
 
   it('ne déclarent jamais perdu un gâteau parfait, même tout scellé', () => {
@@ -156,7 +161,9 @@ describe('desaccords', () => {
   });
 
   it('ne signale pas un poste déjà franchi : il n’y a plus rien à corriger', () => {
-    const chaine = amener(nouvelleChaine(8, 11), (c) =>
+    // Une seule commande : avec trois moules qui se suivent, il y en aurait
+    // toujours un avant le glaçage, et la condition ne serait jamais vraie.
+    const chaine = amener(nouvelleChaine(8, 11, undefined, 1), (c) =>
       c.pieces.length > 0 && c.pieces.every((p) => p.passes.includes('glacage')),
     );
     expect(desaccords(chaine).some((d) => d.poste === 'glacage' && d.pieceId !== null)).toBe(false);
@@ -170,27 +177,6 @@ describe('desaccords', () => {
       for (const autre of chaine.pieces) {
         if (autre.id === d.pieceId || autre.passes.includes(d.poste)) continue;
         expect(vise?.x ?? 0).toBeGreaterThanOrEqual(autre.x - 1e-9);
-      }
-    }
-  });
-
-  it('se tait sur la garniture d’un gâteau à un seul étage : elle ne se verra pas', () => {
-    const chaine = nouvelleChaine(4, 2);
-    for (const d of desaccords(chaine)) {
-      if (d.poste !== 'garniture') continue;
-      const piece = chaine.pieces.find((p) => p.id === d.pieceId);
-      expect(piece?.commande.gateau.couches.length ?? 0).toBeGreaterThanOrEqual(2);
-    }
-  });
-
-  it('se tait sur la finition d’une commande sans glaçage', () => {
-    let chaine = nouvelleChaine(9, 4);
-    for (let i = 0; i < 3000; i += 1) {
-      chaine = avancer(chaine, 1 / 60).chaine;
-      for (const d of desaccords(chaine)) {
-        if (d.poste !== 'finition') continue;
-        const piece = chaine.pieces.find((p) => p.id === d.pieceId);
-        expect(piece?.commande.gateau.glacage).not.toBe('aucun');
       }
     }
   });
@@ -218,5 +204,37 @@ describe('desaccords', () => {
     expect(signatureDesaccords(accorde)).toBe(avant);
     expect(avant).not.toContain('moule');
     expect(signatureDesaccords(regler(accorde, 'moule', autre))).not.toBe(avant);
+  });
+});
+
+describe('desaccords, avec la fenêtre du moule', () => {
+  it('avertit sur le moule qui est encore dans sa fenêtre', () => {
+    let c = nouvelleChaine(1, 5, undefined, 6);
+    c = avancer(c, 0.5).chaine;
+    const piece = c.pieces[0];
+    expect(piece).toBeDefined();
+    const voulue = piece?.commande.gateau.forme;
+    const autre = (palier(1).formes.find((f) => f !== voulue) ?? 'rond') as Forme;
+    c = regler(c, 'moule', autre);
+
+    const trouve = desaccords(c).find((d) => d.poste === 'moule');
+    expect(trouve).toBeDefined();
+    expect(trouve?.pieceId).toBe(piece?.id);
+    expect(trouve?.voulu).toBe(nomForme(voulue as Forme));
+  });
+
+  it('se tait sur un moule dont la forme est déjà verrouillée', () => {
+    let c = nouvelleChaine(1, 5, undefined, 6);
+    c = jusquA(c, (x) => (x.pieces[0]?.passes.includes('moule') ?? false)).chaine;
+    const piece = c.pieces[0];
+    const autre = (palier(1).formes.find((f) => f !== piece?.gateau.forme) ?? 'rond') as Forme;
+    c = regler(c, 'moule', autre);
+    const surCePiece = desaccords(c).find((d) => d.pieceId === piece?.id);
+    expect(surCePiece).toBeUndefined();
+  });
+
+  it('ne connaît plus que deux postes de réglage', () => {
+    const c = nouvelleChaine(10, 5, undefined, 12);
+    for (const d of desaccords(c)) expect(['moule', 'glacage']).toContain(d.poste);
   });
 });

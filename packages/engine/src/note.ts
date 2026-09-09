@@ -22,7 +22,7 @@ import { LIBELLE_CRITERE } from './criteres';
 import type { Commande } from './commande';
 import type { Cuisson, Gateau } from './gateau';
 import { canoniser, richesse } from './gateau';
-import { DECOR_COURT, enumerer, nomCuisson, nomEtages, nomFinition, nomForme, nomGarniture, nomGlacage, nomParfum } from './nom';
+import { DECOR_COURT, enumerer, nomCuisson, nomEtages, nomForme, nomGlacage, nomParfum } from './nom';
 
 export interface Ecart {
   critere: Critere;
@@ -65,12 +65,8 @@ export function libelleCritere(critere: Critere, gateau: Gateau): string {
       return g.couches.length === 0
         ? 'moule vide'
         : `${nomEtages(g.couches.length)} · ${g.couches.map(nomParfum).join(', ')}`;
-    case 'garniture':
-      return nomGarniture(g.garniture);
     case 'glacage':
       return nomGlacage(g.glacage);
-    case 'finition':
-      return g.glacage === 'aucun' ? 'sans objet' : nomFinition(g.finition);
     case 'decor':
       return g.decors.length === 0 ? 'aucun' : enumerer(g.decors.map((d) => DECOR_COURT[d]));
   }
@@ -86,12 +82,8 @@ export function critereJuste(critere: Critere, attendu: Gateau, obtenu: Gateau):
       return (
         a.couches.length === b.couches.length && a.couches.every((p, i) => p === b.couches[i])
       );
-    case 'garniture':
-      return a.garniture === b.garniture;
     case 'glacage':
       return a.glacage === b.glacage;
-    case 'finition':
-      return a.finition === b.finition;
     case 'decor':
       return a.decors.length === b.decors.length && a.decors.every((d, i) => d === b.decors[i]);
   }

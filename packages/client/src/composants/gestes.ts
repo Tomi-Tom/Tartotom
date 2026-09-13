@@ -25,8 +25,9 @@ import {
 import * as bruit from '../audio/bruitages';
 import type { Sorte } from '../rendu/particules';
 import { Nuee, Secousse } from '../rendu/particules';
+import type { Plan } from '../rendu/plan';
+import { planifier, pointDeSortie, pointDuPoste } from '../rendu/plan';
 import type { Effet } from '../rendu/scene';
-import { pointDeSortie, pointDuPoste } from '../rendu/scene';
 import type { ReglagesJoueur } from '../stockage';
 import type { Actions } from './Pupitre';
 
@@ -45,7 +46,10 @@ export interface Atelier {
   verdict: Case<{ livraison: Livraison; age: number } | null>;
   vitrine: Case<Gateau[]>;
   copies: Case<number>;
-  dim: Case<{ largeur: number; hauteur: number }>;
+  /** La composition de la dernière image : c'est là que les particules naissent. */
+  plan: Case<Plan>;
+  /** L'abscisse de chaque carte de la file, dans le repère du canvas. */
+  ancres: Case<Record<number, number>>;
   nuee: Nuee;
   secousse: Secousse;
 }
@@ -62,7 +66,8 @@ export function atelierNeuf(partie: Partie, carnet: Carnet, reglages: ReglagesJo
     verdict: { current: null },
     vitrine: { current: [] },
     copies: { current: 0 },
-    dim: { current: { largeur: 360, hauteur: 300 } },
+    plan: { current: planifier(360, 300) },
+    ancres: { current: {} },
     nuee: new Nuee(),
     secousse: new Secousse(),
   };
@@ -76,8 +81,7 @@ export function ajouterEffet(a: Atelier, x: number, texte: string, couleur: stri
 /** Une bouffée de particules à l'endroit d'un poste, si le mode calme le permet. */
 export function souffler(a: Atelier, sorte: Sorte, position: number, combien: number, force = 1): void {
   if (a.reglages.current.calme) return;
-  const { largeur, hauteur } = a.dim.current;
-  const point = pointDuPoste(largeur, hauteur, position);
+  const point = pointDuPoste(a.plan.current, position);
   a.nuee.emettre(sorte, point.x, point.y, combien, force);
 }
 
@@ -118,8 +122,7 @@ export function encaisser(a: Atelier, livraison: Livraison): void {
   const couleur = b.parfait ? MAISON.ok : b.fache ? MAISON.alerte : MAISON.laiton;
   ajouterEffet(a, 0.92, b.points > 0 ? `+${b.points}` : '0', couleur, b.parfait);
   if (!a.reglages.current.calme) {
-    const { largeur, hauteur } = a.dim.current;
-    const point = pointDeSortie(largeur, hauteur);
+    const point = pointDeSortie(a.plan.current);
     if (b.parfait) a.nuee.emettre('etincelle', point.x, point.y, 26, 1.6);
     else if (b.fache) {
       a.nuee.emettre('colere', point.x, point.y, 14, 1.2);

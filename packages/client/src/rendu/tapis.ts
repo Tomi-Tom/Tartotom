@@ -139,7 +139,11 @@ export function dessinerTapis(
   nommer(ctx, 'galets');
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   for (let x = x0 - pas + defile; x < x1 + pas; x += pas) {
-    ctx.fillRect(x, plan.tapisY + 2, 7, plan.tapisH * 0.72 - 4);
+    // Rogné aux bords du tapis : le découpage le ferait aussi, mais ce qui ne
+    // sort pas du cadre n'a pas besoin d'être découpé.
+    const gx = Math.max(x0, x);
+    const gl = Math.min(x1, x + 7) - gx;
+    if (gl > 0) ctx.fillRect(gx, plan.tapisY + 2, gl, plan.tapisH * 0.72 - 4);
   }
   ctx.restore();
 

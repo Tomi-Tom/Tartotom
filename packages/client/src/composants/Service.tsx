@@ -24,6 +24,7 @@ import { commandeDuClavier, executer } from '../clavier';
 import { cloturerLaPartie } from '../cloture';
 import type { Ecran } from '../ecrans';
 import { ajuster } from '../rendu/echelle';
+import { planifier } from '../rendu/plan';
 import { dessinerScene } from '../rendu/scene';
 import { CADENCE_REPRISE, ecrireReprise, effacerReprise, repriseDe } from '../reprise';
 import type { ReglagesJoueur } from '../stockage';
@@ -61,6 +62,17 @@ const DUREE_VERDICT = 2;
 
 function graineDuMoment(): number {
   return (Date.now() ^ 0x5f3a) >>> 0;
+}
+
+/** L'abscisse du centre de chaque carte de la file, dans le repère du canvas. */
+function mesurerLesAncres(canvas: HTMLCanvasElement): Record<number, number> {
+  const ancres: Record<number, number> = {};
+  const gauche = canvas.getBoundingClientRect().left;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-piece]')) {
+    const r = el.getBoundingClientRect();
+    ancres[Number(el.dataset.piece)] = r.left + r.width / 2 - gauche;
+  }
+  return ancres;
 }
 
 function estEtroit(): boolean {
@@ -122,6 +134,8 @@ export function Service(props: Props) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     let image = 0;
+    let images = 0;
+    let mesurer = true;
     let dernier = performance.now();
 
     const tour = (maintenant: number) => {
@@ -156,7 +170,15 @@ export function Service(props: Props) {
       a.secousse.avancer(dt);
 
       const dim = ajuster(canvas, ctx, conteneur.clientWidth, conteneur.clientHeight);
-      a.dim.current = { largeur: dim.largeur, hauteur: dim.hauteur };
+      a.plan.current = planifier(dim.largeur, dim.hauteur);
+      // Le haut de chaque fil : l'abscisse de la carte dans la file, mesurée
+      // l'image qui suit un changement de DOM, et une fois par demi-seconde
+      // sinon (la file peut défiler sous le doigt).
+      images += 1;
+      if (mesurer || images % 30 === 0) {
+        mesurer = false;
+        a.ancres.current = mesurerLesAncres(canvas);
+      }
 
       const v = calculerLaVue({
         partie: a.partie.current,
@@ -177,6 +199,7 @@ export function Service(props: Props) {
           motifs: r.motifs,
           nuee: a.nuee,
           secousse: a.secousse,
+          ancres: a.ancres.current,
         },
         dim.largeur,
         dim.hauteur,
@@ -186,6 +209,7 @@ export function Service(props: Props) {
       const signature = `${signatureDeLaVue(v)}|${p.score}|${p.vies}|${p.livrees}`;
       if (signature !== signatureRef.current) {
         signatureRef.current = signature;
+        mesurer = true;
         setInstantane({ partie: p, vue: v });
         onEtat?.(p);
       }

@@ -86,6 +86,7 @@ export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false
         {vue.file.map((carte) => (
           <li
             key={carte.pieceId}
+            data-piece={carte.pieceId}
             className={`carte-client${carte.compromis ? ' carte-client--compromise' : ''}`}
             style={{ '--fil': carte.couleur, '--patience': carte.patience } as React.CSSProperties}
           >

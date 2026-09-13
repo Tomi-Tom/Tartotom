@@ -717,26 +717,6 @@ button {
 /* ────────────────────────────────────────────── tableau de commande ─── */
 
 /*
- * Le tableau de commande a une hauteur **fixe**.
- *
- * C'est la contrainte dont tout le reste découle. À chaque fois qu'une chose
- * apparaissait ou disparaissait ici — un onglet, un déplié, une bulle — la
- * vitrine se réajustait, et le tapis sautait sous le doigt au moment exact où
- * l'on visait. Mesuré sur la version d'avant : cent trente-deux pixels, seize
- * fois en vingt secondes.
- *
- * Donc : les rangées d'action sont permanentes, et tout ce qui s'ouvre s'ouvre
- * **par-dessus**, jamais dans le flux.
- */
-.tableau-commande {
-  flex: 0 0 auto;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-/*
  * Une rangée par poste d'action, toujours là.
  *
  * C'est la correction centrale : les trois gestes à échéance ne se disputent
@@ -1734,7 +1714,6 @@ button {
   }
 }
 
-
 /* ═══════════════════════════════════════════ l'écran de service, v2 ═══ */
 
 /*
@@ -2220,4 +2199,125 @@ button {
   .groupes {
     grid-template-columns: repeat(5, 1fr);
   }
+}
+
+/* ─────────────────────────────────────────── le verdict de livraison ── */
+
+/*
+ * Ancré à droite du tapis, là où le gâteau arrive : jamais au milieu de
+ * l'écran. Il ne prend aucune place dans le flux, et s'efface avec `--age`.
+ */
+.verdict {
+  --age: 0;
+  position: absolute;
+  right: 2%;
+  top: 8%;
+  z-index: 4;
+  width: min(280px, 60%);
+  padding: 8px 10px 10px;
+  border-radius: var(--rayon);
+  background: var(--creme);
+  color: var(--encre);
+  box-shadow: var(--emaille);
+  font-size: 0.82rem;
+  animation: verdict-entre var(--moyen);
+  pointer-events: none;
+}
+
+.verdict--parfait {
+  box-shadow: var(--filet), 0 0 0 2px var(--ok), var(--relief), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.verdict--part {
+  opacity: 0.35;
+  transition: opacity var(--lent);
+}
+
+@keyframes verdict-entre {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.verdict-tete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.verdict-nom {
+  font-family: var(--titre);
+  font-size: 0.92rem;
+  flex: 1 1 auto;
+}
+
+.verdict-etoiles {
+  color: var(--laiton-vitrine);
+  letter-spacing: 0.04em;
+}
+
+.verdict-etoiles-vides {
+  opacity: 0.25;
+}
+
+.verdict-gateaux {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.verdict-gateau {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.verdict-gateau figcaption {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--encre-douce);
+}
+
+.verdict-vignette {
+  width: 96px;
+  height: 96px;
+}
+
+.verdict-lignes {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.verdict-ligne--juste {
+  color: var(--encre-douce);
+}
+
+.verdict-ligne--fausse {
+  color: var(--alarme-sombre);
+  font-weight: 600;
+}
+
+.verdict-parfait {
+  margin: 6px 0 0;
+  font-family: var(--titre);
+  color: var(--ok-sombre);
+}
+
+.verdict-phrase {
+  margin: 6px 0 0;
+  font-style: italic;
+  color: var(--encre-douce);
 }

@@ -330,7 +330,6 @@ button {
 .carte,
 .panneau,
 .service-carte,
-.molette-choix,
 .rangee,
 .lecon,
 .fiche,
@@ -735,116 +734,6 @@ button {
   display: flex;
   flex-direction: column;
   gap: 5px;
-}
-
-/*
- * La barre des molettes : ce que la machine porte, en permanence.
- *
- * Six réglages sur sept étaient invisibles sur téléphone, alors que la règle
- * fondatrice du jeu est justement que le réglage appartient à la machine. On ne
- * pouvait pas savoir sur quoi le glaçage était réglé sans changer d'onglet — et
- * changer d'onglet coûtait le poste d'action en cours.
- */
-.molettes {
-  display: flex;
-  gap: 5px;
-}
-
-.molette {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 4px 7px;
-  border-radius: var(--rayon);
-  background: var(--noyer-clair);
-  color: var(--craie);
-  box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.24), var(--relief);
-  text-align: left;
-  transition: box-shadow var(--court), transform var(--court);
-  touch-action: manipulation;
-}
-
-.molette:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.24);
-}
-
-.molette--ouverte {
-  background: var(--creme);
-  color: var(--encre);
-  box-shadow: var(--filet), 0 0 0 2px var(--laiton);
-}
-
-.molette-texte {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-
-/*
- * Le nom se tronque, la valeur aussi : sans quoi la largeur minimale du texte
- * tient la chip ouverte, et la barre déborde de l'écran au lieu de se resserrer
- * — ce qui s'est vu au moment précis où la molette fautive s'élargit.
- */
-.molette-nom {
-  font-family: var(--titre);
-  font-size: 0.7rem;
-  color: var(--craie-douce);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.molette--ouverte .molette-nom {
-  color: var(--encre-douce);
-}
-
-.molette-valeur {
-  font-size: 0.82rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/*
- * Le déplié d'une molette est une **surcouche**. Neuf glaçages sur quatre
- * colonnes font près de deux cents pixels : dans le flux, ils repoussaient toute
- * la vitrine vers le haut le temps qu'on choisisse, puis la laissaient retomber.
- */
-.molette-choix {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 5px);
-  z-index: 5;
-  padding: 8px 10px 10px;
-  animation: deplie var(--moyen);
-}
-
-@keyframes deplie {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.molette-fermer {
-  min-width: var(--cible);
-  min-height: var(--cible);
-  margin: -6px -8px -6px auto;
-  border-radius: var(--rayon);
-  color: var(--encre-douce);
-  font-size: 0.9rem;
 }
 
 /*
@@ -1828,19 +1717,6 @@ button {
   }
 }
 
-@media (min-width: 900px) {
-  .tableau-commande {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
-
-  .molettes,
-  .molette-choix {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -1858,46 +1734,6 @@ button {
   }
 }
 
-/*
- * La molette qui va fabriquer une erreur.
- *
- * Elle est la **seule** de la barre à s'allumer, et seulement pendant les deux
- * secondes où l'on peut encore corriger. Le liseré est franc et sans pulsation :
- * ce qui doit attirer l'œil, c'est le texte qu'il encadre — la valeur actuelle
- * barrée, et la bonne à côté.
- */
-/*
- * Elle s'élargit, le temps de parler.
- *
- * Quatre chips égales laissent quatre-vingt-dix pixels chacune, où « sans →
- * myrtille » se coupait après le troisième mot : un avertissement tronqué est
- * exactement l'inverse d'un remède. Elle prend donc la place de deux, et les
- * autres se resserrent — pendant deux secondes, c'est elle qui compte.
- */
-.molette--fautive {
-  flex: 1.9 1 0;
-  background: var(--creme);
-  color: var(--encre);
-  box-shadow: var(--filet), 0 0 0 2px var(--alarme);
-}
-
-.molette--fautive .molette-nom {
-  color: var(--alarme-sombre);
-}
-
-.molette-remede {
-  font-size: 0.78rem;
-}
-
-.molette-remede s {
-  color: var(--encre-douce);
-  text-decoration-color: var(--alarme);
-}
-
-.molette-remede b {
-  font-weight: 600;
-  color: var(--encre);
-}
 
 /* ═══════════════════════════════════════════ l'écran de service, v2 ═══ */
 
@@ -2121,5 +1957,267 @@ button {
 @media (min-width: 1100px) {
   .carte-client {
     flex-basis: 260px;
+  }
+}
+
+/* ────────────────────────────────────────────────────── le pupitre ──── */
+
+/*
+ * La bande du bas a une hauteur **fixe** : 30 dvh, quel que soit le nombre de
+ * groupes ou de boutons. Le padding du bas et `viewport-fit=cover` vont
+ * ensemble — l'un sans l'autre est un bogue.
+ */
+.pupitre-service {
+  flex: 0 0 30dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
+}
+
+.onglets {
+  display: flex;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.onglet {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--cible);
+  padding: 0 4px;
+  border-radius: var(--rayon);
+  background: var(--noyer-clair);
+  color: var(--craie-douce);
+  font-family: var(--titre);
+  font-size: 0.82rem;
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.22);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.onglet[aria-selected='true'] {
+  background: var(--creme);
+  color: var(--encre);
+  box-shadow: var(--filet), 0 0 0 2px var(--laiton);
+}
+
+.onglet--urgent {
+  color: var(--alarme);
+}
+
+.groupes {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+/* Un groupe est une plaque émaillée : le nom du poste, son état, ses boutons. */
+.groupe {
+  --echeance: 0;
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 8px;
+  border-radius: var(--rayon);
+  background: var(--creme);
+  color: var(--encre);
+  box-shadow: var(--emaille);
+  overflow: hidden;
+}
+
+.groupe--conseille {
+  box-shadow: var(--filet), 0 0 0 2px var(--laiton), var(--relief), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.groupe--fautif {
+  box-shadow: var(--filet), 0 0 0 2px var(--alarme), var(--relief);
+}
+
+/* L'alarme change de nature, pas de degré : le liseré passe au rouge, et bat. */
+.groupe--urgent {
+  box-shadow: var(--filet), 0 0 0 3px var(--alarme), var(--relief);
+  animation: bat 0.66s steps(1, end) infinite;
+}
+
+@keyframes bat {
+  0%,
+  49% {
+    box-shadow: var(--filet), 0 0 0 3px var(--alarme), var(--relief);
+  }
+  50%,
+  100% {
+    box-shadow: var(--filet), 0 0 0 1px var(--alarme), var(--relief);
+  }
+}
+
+.groupe-tete {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 18px;
+  flex: 0 0 auto;
+}
+
+.groupe-tete h3 {
+  font-size: 0.92rem;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.groupe-etat {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--encre-douce);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le remède, jamais le reproche : la valeur portée barrée, la bonne à côté. */
+.groupe-etat s {
+  color: var(--encre-douce);
+  text-decoration-color: var(--alarme);
+}
+
+.groupe-etat b {
+  font-weight: 600;
+  color: var(--encre);
+}
+
+.groupe-echeance {
+  flex: 0 0 auto;
+  font-family: var(--chiffres);
+  font-size: 0.86rem;
+  color: var(--laiton-vitrine);
+}
+
+.groupe--urgent .groupe-echeance {
+  color: var(--alarme-sombre);
+  font-weight: 700;
+}
+
+/* La molette : ses valeurs en cran, à plat, celle qu'elle porte enfoncée. */
+.molette {
+  --cran: 0;
+  display: flex;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cran,
+.action {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--cible);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 3px;
+  border-radius: var(--rayon);
+  background: var(--creme-vive);
+  color: var(--encre);
+  box-shadow: inset 0 0 0 1px rgba(42, 33, 28, 0.12), 0 2px 0 rgba(42, 33, 28, 0.2);
+  font-family: var(--texte);
+  font-size: 0.74rem;
+  line-height: 1.05;
+  text-align: center;
+  transition: transform var(--court), box-shadow var(--court);
+  touch-action: manipulation;
+}
+
+.cran:active,
+.action:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 1px rgba(42, 33, 28, 0.12);
+}
+
+.cran[aria-pressed='true'] {
+  background: var(--creme);
+  box-shadow: 0 0 0 2px var(--laiton), inset 0 0 0 1px rgba(42, 33, 28, 0.12),
+    0 2px 0 var(--laiton-sombre);
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Un bouton d'action allumé est en laiton : c'est le seul qui appelle le doigt. */
+.action:not([disabled]) {
+  font-family: var(--titre);
+  font-size: 0.86rem;
+  background: linear-gradient(180deg, #e0bd45, var(--laiton));
+  color: #2a2008;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 0 var(--laiton-sombre);
+}
+
+.action--posee:not([disabled]) {
+  box-shadow: 0 0 0 2px var(--ok-sombre), inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 3px 0 var(--laiton-sombre);
+}
+
+/* Éteint : le texte reste lisible, le filet disparaît. */
+.action[disabled] {
+  cursor: not-allowed;
+  color: var(--encre-douce);
+  background: var(--creme-sombre);
+  box-shadow: none;
+}
+
+/* La jauge d'échéance est un pseudo-élément : elle ne pousse rien. */
+.groupe--action:not(.groupe--conseille)::after,
+.groupe--action.groupe--conseille::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: calc(min(1, var(--echeance) / 4) * 100%);
+  background: var(--laiton);
+  transition: width 100ms linear;
+}
+
+.groupe--urgent::after {
+  background: var(--alarme);
+}
+
+.pastille-valeur {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.22), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-family: var(--titre);
+  font-size: 0.8rem;
+  color: rgba(30, 23, 20, 0.72);
+  line-height: 1;
+}
+
+@media (min-width: 720px) {
+  .groupes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1100px) {
+  .groupes {
+    grid-template-columns: repeat(5, 1fr);
   }
 }

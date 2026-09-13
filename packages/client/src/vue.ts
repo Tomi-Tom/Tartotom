@@ -479,6 +479,9 @@ export interface Vue {
   file: CarteVue[];
   /** Les groupes rendus : tous les postes ouverts, ou un seul en mode étroit. */
   pupitre: GroupeVue[];
+  /** Tous les groupes, toujours : ce qu'un onglet forcé va chercher en mode étroit. */
+  groupes: GroupeVue[];
+  etroit: boolean;
   /** Un onglet par poste ouvert, toujours : la machine conseille, elle n'impose pas. */
   onglets: OngletVue[];
   conseille: Poste;
@@ -496,6 +499,8 @@ export function vue(etat: EtatVue): Vue {
   return {
     file: fileDe(partie),
     pupitre: etat.etroit ? groupes.filter((g) => g.poste === conseille) : groupes,
+    groupes,
+    etroit: etat.etroit,
     onglets: groupes.map((g) => ({ poste: g.poste, court: repereDe(g.poste).court, urgent: g.urgent })),
     conseille,
     verdict: etat.verdict ? verdictDe(etat.verdict.livraison, etat.verdict.age) : null,

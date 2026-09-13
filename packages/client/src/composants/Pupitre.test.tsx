@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { partieAu, partieAuPoste, vueDe } from '../test/fixtures';
+import { Pupitre } from './Pupitre';
+
+const RIEN = {
+  reglerMoule: () => {},
+  reglerGlacage: () => {},
+  verser: () => {},
+  defourner: () => {},
+  decorer: () => {},
+};
+
+describe('le pupitre', () => {
+  it('montre un groupe par poste ouvert, dans l’ordre du tapis', () => {
+    render(<Pupitre vue={vueDe(partieAu(10, 4, 1))} actions={RIEN} />);
+    const groupes = screen.getAllByRole('group');
+    expect(groupes.map((g) => g.getAttribute('aria-label'))).toEqual([
+      'Moule',
+      'Pâte',
+      'Four',
+      'Glaçage',
+      'Décor',
+    ]);
+  });
+
+  it('grise les boutons d’action quand aucun moule n’est sous la main', () => {
+    render(<Pupitre vue={vueDe(partieAu(1, 4, 0.2))} actions={RIEN} />);
+    expect(screen.getByRole('button', { name: /Défourner|four est vide/i })).toBeDisabled();
+  });
+
+  it('allume les boutons de pâte au moment exact où un moule entre dans la zone', () => {
+    // C’est la faute qui avait rendu v1 injouable avec un moteur parfait :
+    // la signature de re-rendu ne contenait pas ce que l’écran affiche.
+    // Ici il n’y a plus de signature à tenir — la vue est recalculée, et le
+    // test regarde le bouton.
+    render(<Pupitre vue={vueDe(partieAuPoste(1, 4, 0.25))} actions={RIEN} />);
+    expect(screen.getByRole('button', { name: 'vanille' })).toBeEnabled();
+  });
+
+  it('porte l’échéance en secondes sur le groupe, pas dans un coin de l’écran', () => {
+    const v = vueDe(partieAuPoste(1, 4, 0.3));
+    render(<Pupitre vue={v} actions={RIEN} />);
+    const groupe = screen.getByRole('group', { name: 'Pâte' });
+    expect(groupe.style.getPropertyValue('--echeance')).not.toBe('');
+    expect(groupe).toHaveTextContent(/2[,.]\d ?s/);
+  });
+
+  it('marque le groupe urgent quand il reste moins d’une seconde et demie', () => {
+    const v = vueDe(partieAuPoste(1, 4, 0.375));
+    render(<Pupitre vue={v} actions={RIEN} />);
+    expect(screen.getByRole('group', { name: 'Pâte' })).toHaveClass('groupe--urgent');
+  });
+
+  it('affiche le remède et non le reproche sur une molette fautive', () => {
+    const v = vueDe(partieAu(1, 4, 1));
+    const avec = {
+      ...v,
+      pupitre: v.pupitre.map((g) =>
+        g.poste === 'moule' ? { ...g, remede: { affiche: 'rond', voulu: 'cœur' } } : g,
+      ),
+    };
+    render(<Pupitre vue={avec} actions={RIEN} />);
+    const groupe = screen.getByRole('group', { name: 'Moule' });
+    expect(groupe).toHaveTextContent('rond');
+    expect(groupe).toHaveTextContent('cœur');
+    expect(groupe.querySelector('s')).toHaveTextContent('rond');
+  });
+
+  it('appelle l’action du bouton pressé, une seule fois', async () => {
+    const verser = vi.fn();
+    render(<Pupitre vue={vueDe(partieAuPoste(1, 4, 0.3))} actions={{ ...RIEN, verser }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'chocolat' }));
+    expect(verser).toHaveBeenCalledTimes(1);
+    expect(verser).toHaveBeenCalledWith('chocolat');
+  });
+
+  it('marque la valeur que la molette porte, par aria-pressed et pas par la couleur', () => {
+    render(<Pupitre vue={vueDe(partieAu(1, 4, 1))} actions={RIEN} />);
+    const boutons = screen.getAllByRole('button', { pressed: true });
+    expect(boutons).toHaveLength(1);
+  });
+
+  it('ne montre qu’un groupe et une rangée d’onglets en mode étroit', () => {
+    render(<Pupitre vue={vueDe(partieAuPoste(10, 4, 0.3), true)} actions={RIEN} />);
+    expect(screen.getAllByRole('group')).toHaveLength(1);
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+  });
+
+  it('laisse forcer un autre groupe par son onglet : la machine conseille, elle n’impose pas', async () => {
+    const Sous = () => {
+      const v = vueDe(partieAuPoste(10, 4, 0.3), true);
+      return <Pupitre vue={v} actions={RIEN} />;
+    };
+    render(<Sous />);
+    await userEvent.click(screen.getByRole('tab', { name: /Glaçage/ }));
+    expect(screen.getByRole('group', { name: 'Glaçage' })).toBeInTheDocument();
+  });
+});

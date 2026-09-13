@@ -299,7 +299,7 @@ export function Service(props: Props) {
   // La voix du tapis : recalculée quand la signature change, et pas plus souvent.
   const voix = useMemo(() => annonce(vue), [vue]);
   return (
-    <div className="service">
+    <div className={`service${vue.auFour ? ' service--au-four' : ''}`}>
       <File
         vue={vue}
         onJeter={jeter}

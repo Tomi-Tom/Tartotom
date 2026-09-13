@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Partie } from '@tartotom/engine';
-import { carnetVide } from '@tartotom/engine';
+import { ZONE_DOREE, carnetVide, zoneDuPoste } from '@tartotom/engine';
+import CSS from '../app.css?raw';
 import { REGLAGES_PAR_DEFAUT } from '../stockage';
 import { CLE_REPRISE } from '../reprise';
 import * as bruit from '../audio/bruitages';
@@ -137,5 +138,20 @@ describe('l’écran de service', () => {
     await waitFor(() => expect(derniere.chaine.pieces.length).toBe(combien + 1), { timeout: 3000 });
     expect(clac).toHaveBeenCalledTimes(1);
     expect(emettre.mock.calls.filter((c) => c[0] === 'farine')).toHaveLength(1);
+  });
+
+  it('réchauffe l’écran exactement quand un moule non défourné est dans la zone dorée', async () => {
+    const z = zoneDuPoste('four');
+    const dans = (t: number) => partieAuPoste(1, 4, z.debut + t * (z.fin - z.debut));
+    const { unmount } = render(<Service {...props(1)} depart={dans(0.1)} />);
+    expect(screen.getByRole('banner').parentElement).not.toHaveClass('service--au-four');
+    unmount();
+    render(<Service {...props(1)} depart={dans((ZONE_DOREE.debut + ZONE_DOREE.fin) / 2)} />);
+    const service = screen.getByRole('banner').parentElement as HTMLElement;
+    await waitFor(() => expect(service).toHaveClass('service--au-four'));
+    await userEvent.click(screen.getByRole('button', { name: 'Défourner' }));
+    await waitFor(() => expect(service).not.toHaveClass('service--au-four'));
+    const regle = /\.service--au-four \.tapis\s*\{([^}]*)\}/.exec(CSS);
+    expect(regle?.[1]).toMatch(/filter:\s*sepia/);
   });
 });

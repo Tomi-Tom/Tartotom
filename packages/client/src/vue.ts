@@ -34,6 +34,8 @@ import {
   MAISON,
   MOTIF_PARFUM,
   POSTES,
+  ZONE_DOREE,
+  avancementDansLaZone,
   bilanDeLaPiece,
   critereJuste,
   dansLaZone,
@@ -489,6 +491,17 @@ export interface Vue {
   vitrine: Gateau[];
   /** Ce que le bouton de poubelle vise, ou `null`. */
   aJeter: { pieceId: number; nom: string; compromis: boolean } | null;
+  /** Vrai quand un moule non défourné est dans la zone dorée : le four compte, l'écran le sait. */
+  auFour: boolean;
+}
+
+/** Un moule non défourné est-il dans la bande dorée ? */
+export function auFourDe(partie: Partie): boolean {
+  return partie.chaine.pieces.some((p) => {
+    if (p.defourneA !== null || !dansLaZone('four', p.x)) return false;
+    const t = avancementDansLaZone('four', p.x);
+    return t >= ZONE_DOREE.debut && t <= ZONE_DOREE.fin;
+  });
 }
 
 export function vue(etat: EtatVue): Vue {
@@ -506,6 +519,7 @@ export function vue(etat: EtatVue): Vue {
     verdict: etat.verdict ? verdictDe(etat.verdict.livraison, etat.verdict.age) : null,
     vitrine: etat.vitrine,
     aJeter: aJeterDe(partie),
+    auFour: auFourDe(partie),
   };
 }
 
@@ -550,5 +564,6 @@ export function signatureDeLaVue(v: Vue): string {
     verdict,
     v.vitrine.length,
     v.aJeter ? `${v.aJeter.pieceId}:${v.aJeter.compromis ? 1 : 0}` : '',
+    v.auFour ? 'four' : '-',
   ].join('|');
 }

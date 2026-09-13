@@ -2422,3 +2422,17 @@ button {
   width: 100%;
   height: 100%;
 }
+
+/*
+ * Geste signature 5 : le four respire, et l'écran se réchauffe d'un demi-degré
+ * quand un moule est dans la zone dorée. Le seul geste d'adresse du jeu mérite
+ * que toute la scène le sache. Le réchauffement est une information, pas un
+ * mouvement : il reste en mode calme (seule la braise cesse de battre).
+ */
+.tapis {
+  transition: filter 420ms ease-out;
+}
+
+.service--au-four .tapis {
+  filter: sepia(0.04) saturate(1.03) brightness(1.02);
+}

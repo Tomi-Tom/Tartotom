@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jouer, nomForme, noter, nouvellePartie, regler } from '@tartotom/engine';
+import { ZONE_DOREE, defourner, jouer, nomForme, noter, nouvellePartie, regler, zoneDuPoste } from '@tartotom/engine';
 import type { Forme, Gateau, Livraison, Partie } from '@tartotom/engine';
 import { signatureDeLaVue, vue } from './vue';
 import { partieAuPoste, vueDe } from './test/fixtures';
@@ -287,5 +287,15 @@ describe('la signature de la vue', () => {
       p = jouer(p, 1 / 60).partie;
     }
     expect(signatures.size).toBeLessThanOrEqual(8);
+  });
+
+  it('dit quand un moule est dans la bande dorée, et plus dès qu’il est défourné', () => {
+    const z = zoneDuPoste('four');
+    const dans = (t: number) => partieAuPoste(1, 4, z.debut + t * (z.fin - z.debut));
+    expect(vueDe(dans(ZONE_DOREE.debut - 0.1)).auFour).toBe(false);
+    const p = dans((ZONE_DOREE.debut + ZONE_DOREE.fin) / 2);
+    expect(vueDe(p).auFour).toBe(true);
+    expect(vueDe({ ...p, chaine: defourner(p.chaine) }).auFour).toBe(false);
+    expect(signatureDeLaVue(vueDe(p))).not.toBe(signatureDeLaVue(vueDe({ ...p, chaine: defourner(p.chaine) })));
   });
 });

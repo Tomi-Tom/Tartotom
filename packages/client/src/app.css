@@ -1131,6 +1131,33 @@ button {
   text-shadow: 0 0 14px rgba(201, 162, 39, 0.55);
 }
 
+/*
+ * La troisième étoile, et elle seule.
+ *
+ * Un service parfait n'a pas le droit de ressembler à un bon service : la
+ * dernière étoile scintille deux fois, puis se tient tranquille. Un
+ * scintillement permanent deviendrait un fond d'écran.
+ */
+.etoile--eclat {
+  animation:
+    etoile-tombe 0.42s cubic-bezier(0.2, 1.6, 0.4, 1),
+    etoile-eclat 1.1s 0.42s 2 ease-in-out;
+}
+
+@keyframes etoile-eclat {
+  0%,
+  100% {
+    text-shadow: 0 0 14px rgba(201, 162, 39, 0.55);
+    transform: scale(1);
+  }
+  45% {
+    text-shadow:
+      0 0 10px rgba(201, 162, 39, 0.9),
+      0 0 26px rgba(201, 162, 39, 0.6);
+    transform: scale(1.12);
+  }
+}
+
 @keyframes etoile-tombe {
   0% {
     transform: scale(2.2) rotate(-22deg);
@@ -2464,4 +2491,54 @@ button {
 
 .service--au-four .tapis {
   filter: sepia(0.04) saturate(1.03) brightness(1.02);
+}
+
+
+/*
+ * Le rideau de fer — la transition d'écran de la collection.
+ *
+ * Une plaque de noyer descend du haut, l'écran change derrière elle, elle
+ * remonte. 320 ms chaque moitié : au-dessous on ne la voit pas, au-dessus on
+ * l'attend. La durée est posée en ligne par le composant, pour qu'un test
+ * puisse l'affirmer sans lire cette feuille.
+ *
+ * En mode calme, le composant n'est pas monté du tout : rien à couper ici.
+ */
+.rideau {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--nuit) 0%, var(--noyer) 62%, var(--nuit) 100%),
+    var(--nuit);
+  border-bottom: 2px solid var(--laiton);
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-fill-mode: both;
+}
+
+.rideau--fermeture {
+  animation-name: rideau-descend;
+}
+
+.rideau--ouverture {
+  animation-name: rideau-remonte;
+}
+
+@keyframes rideau-descend {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes rideau-remonte {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-100%);
+  }
 }

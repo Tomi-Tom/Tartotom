@@ -32,6 +32,8 @@ interface Props {
   copies: number;
   /** Vrai quand ce service vient d'être ouvert par cette partie. */
   suivantOuvert: boolean;
+  /** Le mode calme : les étoiles sont posées d'emblée, sans chute. */
+  calme?: boolean;
   onRejouer: () => void;
   onQuitter: () => void;
   aller: (ecran: Ecran) => void;
@@ -51,9 +53,11 @@ function Case({ valeur, etiquette }: { valeur: string; etiquette: string }) {
  *
  * Ce n'est pas de la décoration : trois étoiles qui apparaissent d'un bloc se
  * lisent comme une image, trois étoiles qui tombent se comptent. Et la
- * troisième, quand elle arrive, arrive.
+ * troisième, quand elle arrive, arrive — elle scintille (`etoile--eclat`),
+ * et elle est la seule du jeu à le faire. Un service parfait n'a pas le droit
+ * de ressembler à un bon service.
  */
-function Etoiles({ combien, calme }: { combien: number; calme: boolean }) {
+export function Etoiles({ combien, calme }: { combien: number; calme: boolean }) {
   const [montrees, setMontrees] = useState(calme ? combien : 0);
 
   useEffect(() => {
@@ -73,7 +77,9 @@ function Etoiles({ combien, calme }: { combien: number; calme: boolean }) {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className={`etoile${i < montrees ? ' etoile--acquise' : ''}`}
+          className={`etoile${i < montrees ? ' etoile--acquise' : ''}${
+            combien === 3 && i === 2 && montrees === 3 ? ' etoile--eclat' : ''
+          }`}
           aria-hidden="true"
         >
           ★
@@ -102,9 +108,17 @@ function LigneObjectif({ objectif }: { objectif: Objectif }) {
   );
 }
 
-export function Fin({ partie, carnet, copies, suivantOuvert, onRejouer, onQuitter, aller }: Props) {
+export function Fin({
+  partie,
+  carnet,
+  copies,
+  suivantOuvert,
+  calme = false,
+  onRejouer,
+  onQuitter,
+  aller,
+}: Props) {
   const { objectifs, etoiles } = objectifsDe(partie);
-  const calme = false;
 
   const titre =
     partie.mode === 'service'

@@ -22,6 +22,7 @@ import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
 import { CarteDesServices } from './composants/CarteDesServices';
 import { Reglages } from './composants/Reglages';
+import { Rideau, useRideau } from './composants/Rideau';
 import { Service } from './composants/Service';
 import type { ReglagesJoueur } from './stockage';
 import {
@@ -75,12 +76,17 @@ export function App() {
 
   // Un service fermé n'est pas jouable par son adresse non plus : sinon la
   // progression ne serait qu'une décoration qu'un lien contourne.
-  const ecranPermis: Ecran =
+  const demande: Ecran =
     ecran.nom === 'service' && !serviceJouable(carnet, ecran.numero) ? { nom: 'services' } : ecran;
+
+  // Le rideau de fer : l'écran ne change qu'une fois la plaque posée. Il cache
+  // aussi le montage d'un écran de service — canvas, moteur et boucle d'images.
+  const { affiche: ecranPermis, sens } = useRideau(demande, reglages.calme);
 
   return (
     <>
       <div className="fond" aria-hidden="true" />
+      {sens && <Rideau sens={sens} />}
       {ecranPermis.nom === 'accueil' && <Accueil carnet={carnet} reglages={reglages} aller={aller} />}
       {ecranPermis.nom === 'service' && (
         <Service

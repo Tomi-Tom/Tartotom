@@ -342,6 +342,7 @@ export function Service(props: Props) {
           carnet={a.carnet.current}
           copies={a.copies.current}
           suivantOuvert={fin.suivantOuvert}
+          calme={props.reglages.calme}
           onRejouer={() => relancer()}
           onQuitter={quitter}
           aller={aller}

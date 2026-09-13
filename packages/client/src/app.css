@@ -1898,3 +1898,228 @@ button {
   font-weight: 600;
   color: var(--encre);
 }
+
+/* ═══════════════════════════════════════════ l'écran de service, v2 ═══ */
+
+/*
+ * Trois bandes horizontales et rien d'autre : la file (22 %), le tapis (48 %),
+ * le pupitre (30 %). `100dvh` et jamais `100%` seul ; rien ne change de taille
+ * pendant qu'une échéance court — tout ce qui s'ouvre s'ouvre par-dessus.
+ */
+.service {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 0
+    max(6px, env(safe-area-inset-left));
+  gap: 6px;
+}
+
+/* ───────────────────────────────────────────────────────── la file ──── */
+
+/*
+ * La bande du haut ne bouge jamais : hauteur fixe, quel que soit le nombre de
+ * cartes. `--fil` est la couleur du moule, `--patience` (1 → 0) vide le liseré
+ * du bas de la carte à mesure que le moule avance.
+ */
+.file {
+  flex: 0 0 22dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.file-compteurs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--cible);
+  flex: 0 0 auto;
+}
+
+.file-score {
+  font-family: var(--chiffres);
+  font-size: 1rem;
+  color: var(--craie);
+  padding: 4px 8px;
+  border-radius: var(--rayon);
+  background: var(--noyer-clair);
+  box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.24);
+  white-space: nowrap;
+}
+
+.file-bougies {
+  display: flex;
+  gap: 2px;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.bougie {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.bougie--allumee {
+  filter: none;
+  opacity: 1;
+}
+
+.file-reste {
+  font-family: var(--chiffres);
+  color: var(--craie-douce);
+  font-size: 0.9rem;
+  margin-left: auto;
+  padding: 0 6px;
+}
+
+.file-reste::after {
+  content: ' à servir';
+  font-family: var(--texte);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.file-cartes {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+}
+
+.carte-client {
+  --fil: var(--laiton);
+  --patience: 1;
+  position: relative;
+  flex: 0 0 148px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 2px 6px;
+  padding: 6px 8px 8px;
+  border-radius: var(--rayon);
+  border-left: 4px solid var(--fil);
+  background: var(--creme);
+  color: var(--encre);
+  box-shadow: var(--emaille);
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+.carte-client--compromise {
+  box-shadow: 0 0 0 2px var(--alarme), var(--emaille);
+}
+
+/* Le liseré de patience : une barre qui se vide, jamais un nombre. */
+.carte-client::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--patience) * 100%);
+  background: var(--fil);
+  opacity: 0.85;
+  transition: width 120ms linear;
+}
+
+.carte-tete {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.carte-nom {
+  font-family: var(--titre);
+  font-size: 0.86rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carte-gateau {
+  width: 52px;
+  height: 52px;
+  align-self: start;
+}
+
+.carte-lignes {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.74rem;
+  line-height: 1.15;
+}
+
+.carte-ligne {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.carte-ligne dt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.carte-ligne dd {
+  margin: 0;
+  flex: 0 0 auto;
+  font-family: var(--chiffres);
+  width: 1em;
+  text-align: center;
+}
+
+.carte-ligne--attente {
+  color: var(--encre-douce);
+}
+
+.carte-ligne--juste dd {
+  color: var(--ok-sombre);
+  font-weight: 700;
+}
+
+.carte-ligne--faux dt {
+  text-decoration: line-through;
+  text-decoration-color: var(--alarme);
+}
+
+.carte-ligne--faux dd {
+  color: var(--alarme-sombre);
+  font-weight: 700;
+}
+
+@media (min-width: 720px) {
+  .file-cartes {
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  .carte-client {
+    flex-basis: 210px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .carte-client {
+    flex-basis: 260px;
+  }
+}

@@ -19,7 +19,7 @@ export type Ecran =
   | { nom: 'carnet' }
   | { nom: 'atelier'; gateau?: Gateau }
   | { nom: 'reglages' }
-  | { nom: 'regles' };
+  | { nom: 'repetition' };
 
 export function versAdresse(ecran: Ecran): string {
   switch (ecran.nom) {
@@ -39,8 +39,8 @@ export function versAdresse(ecran: Ecran): string {
       return ecran.gateau ? `#/atelier/${coder(ecran.gateau)}` : '#/atelier';
     case 'reglages':
       return '#/reglages';
-    case 'regles':
-      return '#/regles';
+    case 'repetition':
+      return '#/repetition';
   }
 }
 
@@ -75,8 +75,8 @@ export function depuisAdresse(hachage: string): Ecran {
     }
     case 'reglages':
       return { nom: 'reglages' };
-    case 'regles':
-      return { nom: 'regles' };
+    case 'repetition':
+      return { nom: 'repetition' };
     default:
       return { nom: 'accueil' };
   }

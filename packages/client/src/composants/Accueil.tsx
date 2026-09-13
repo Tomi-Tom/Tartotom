@@ -174,9 +174,6 @@ export function Accueil({ carnet, reglages, aller }: Props) {
           <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'carnet' })}>
             Le carnet ({carnet.codes.length})
           </button>
-          <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'regles' })}>
-            Comment on joue
-          </button>
           <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'reglages' })}>
             Réglages
           </button>

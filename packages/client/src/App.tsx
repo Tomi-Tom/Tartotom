@@ -16,14 +16,11 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Carnet } from '@tartopom/engine';
 import { carnetVide, serviceJouable } from '@tartopom/engine';
 import type { Ecran } from './ecrans';
-import { depuisAdresse, versAdresse } from './ecrans';
+import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
 import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
-import { Jeu } from './composants/Jeu';
-import { Regles } from './composants/Regles';
 import { Reglages } from './composants/Reglages';
-import { Services } from './composants/Services';
 import type { ReglagesJoueur } from './stockage';
 import {
   chargerCarnet,
@@ -79,27 +76,22 @@ export function App() {
   const ecranPermis: Ecran =
     ecran.nom === 'service' && !serviceJouable(carnet, ecran.numero) ? { nom: 'services' } : ecran;
 
-  const communs = {
-    carnet,
-    majCarnet,
-    reglages,
-    majReglages,
-    aller,
-  };
-
   return (
     <>
       <div className="fond" aria-hidden="true" />
       {ecranPermis.nom === 'accueil' && <Accueil carnet={carnet} reglages={reglages} aller={aller} />}
-      {ecranPermis.nom === 'services' && <Services carnet={carnet} aller={aller} />}
-      {ecranPermis.nom === 'service' && (
-        // Une clé par service : changer de journée doit vraiment repartir de
-        // zéro, et non recycler la boucle de la précédente.
-        <Jeu key={`service:${ecranPermis.numero}`} mode="service" numeroService={ecranPermis.numero} {...communs} />
-      )}
-      {ecranPermis.nom === 'nuit' && <Jeu key="nuit" mode="nuit" {...communs} />}
-      {ecranPermis.nom === 'defi' && (
-        <Jeu key={`defi:${JSON.stringify(ecranPermis.cible)}`} mode="defi" cible={ecranPermis.cible} {...communs} />
+      {/* Provisoire (tâche 1.12) : la partie 3 rebâtit l'écran de service, la
+          carte des services et la répétition. `majCarnet` attend ce jour-là. */}
+      {(estUnJeu(ecranPermis) ||
+        ecranPermis.nom === 'services' ||
+        ecranPermis.nom === 'repetition') && (
+        <div className="page">
+          <h2>En travaux</h2>
+          <p>L’écran de service est reconstruit par la partie 3 du plan.</p>
+          <button type="button" className="bouton" onClick={() => aller({ nom: 'accueil' })}>
+            L’accueil
+          </button>
+        </div>
       )}
       {ecranPermis.nom === 'carnet' && <CarnetEcran carnet={carnet} reglages={reglages} aller={aller} />}
       {ecranPermis.nom === 'atelier' && (
@@ -118,7 +110,6 @@ export function App() {
           aller={aller}
         />
       )}
-      {ecranPermis.nom === 'regles' && <Regles aller={aller} />}
     </>
   );
 }

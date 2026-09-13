@@ -16,10 +16,9 @@
  * six équations de contour et une palette.
  */
 
-import type { Cuisson, Decor, Finition, Forme, Gateau, Parfum, Point } from '@tartopom/engine';
+import type { Cuisson, Decor, Forme, Gateau, Parfum, Point } from '@tartopom/engine';
 import {
   DECORS,
-  GARNITURE_TEINTES,
   MAISON,
   MOTIF_PARFUM,
   aretesDuBas,
@@ -68,8 +67,6 @@ export interface OptionsGateau {
 const APLATI = 0.42;
 /** Hauteur d'un étage, en fraction du rayon. */
 const ETAGE = 0.34;
-/** Hauteur d'une couche de garniture. */
-const GARNITURE = 0.085;
 /** De combien chaque étage rétrécit par rapport à celui du dessous. */
 const RETRAIT = 0.07;
 
@@ -269,14 +266,6 @@ function ecrireMotif(
   ctx.fillStyle = clair ? 'rgba(40,24,32,0.62)' : 'rgba(255,255,255,0.78)';
   ctx.fillText(signe, x, y);
   ctx.restore();
-}
-
-/** Le contour d'un glaçage ondulé : le même, avec une houle qui suit le bord. */
-function onduler(points: readonly Point[], amplitude: number): Point[] {
-  return points.map((p, i) => {
-    const k = 1 + amplitude * Math.sin((i / points.length) * Math.PI * 2 * 9);
-    return { x: p.x * k, y: p.y * k };
-  });
 }
 
 /**
@@ -829,8 +818,7 @@ interface Mesures {
  */
 function mesurer(gateau: Gateau, cadre: Cadre): Mesures {
   const n = Math.max(gateau.couches.length, 1);
-  const garnitures = gateau.garniture !== 'aucune' ? Math.max(0, n - 1) : 0;
-  const pile = n * ETAGE + garnitures * GARNITURE;
+  const pile = n * ETAGE;
 
   // La place réservée au-dessus du gâteau se **déduit** de ce que les décors
   // occupent réellement, au lieu d'être devinée. Les deux constantes écrites à
@@ -970,15 +958,6 @@ export function dessinerGateau(
     if (options.motifs) {
       ecrireMotif(ctx, MOTIF_PARFUM[parfum], cx, y + hauteur * 0.62, hauteur * 0.62, teintes.croute);
     }
-
-    if (i < n - 1 && gateau.garniture !== 'aucune') {
-      const rxG = m.rayon * (1 - RETRAIT * (i + 0.5)) * 1.02;
-      const ryG = rxG * APLATI;
-      const hg = GARNITURE * m.rayon;
-      y -= hg;
-      const couleur = GARNITURE_TEINTES[gateau.garniture];
-      dessinerDalle(ctx, points, cx, y, rxG, ryG, hg, nuancer(couleur, 0.12), nuancer(couleur, -0.15), trait);
-    }
   }
 
   const rxHaut = m.rayonDessus;
@@ -986,32 +965,12 @@ export function dessinerGateau(
   const teinteGlacage = couleurGlacage(gateau.glacage);
 
   if (teinteGlacage) {
-    const finition = gateau.finition as Finition;
-    const bord = finition === 'ondule' ? onduler(points, 0.055) : points;
+    // La nappe est lisse : la finition (ondulée, à gouttes) a disparu du
+    // gâteau avec le poste qui la servait — à cent pixels, on ne la voyait pas.
+    const bord = points;
     const rxG = rxHaut * 1.05;
     const ryG = rxG * APLATI;
-    const epaisseur = m.rayon * (finition === 'lisse' ? 0.06 : 0.08);
-
-    if (finition === 'gouttes') {
-      // Les gouttes se peignent avant la nappe : elles pendent depuis le bord,
-      // et la nappe vient ensuite couvrir leur naissance.
-      ctx.fillStyle = nuancer(teinteGlacage, -0.08);
-      const arêtes = aretesDuBas(points);
-      arêtes.forEach(([a, b], i) => {
-        if (i % Math.max(1, Math.round(arêtes.length / 9)) !== 0) return;
-        const mx = cx + ((a.x + b.x) / 2) * rxG;
-        const my = y + ((a.y + b.y) / 2) * ryG;
-        const longueur = m.rayon * (0.12 + bruit(graine, i) * 0.22);
-        const largeur = m.rayon * 0.075;
-        ctx.beginPath();
-        ctx.moveTo(mx - largeur, my - m.rayon * 0.02);
-        ctx.lineTo(mx + largeur, my - m.rayon * 0.02);
-        ctx.lineTo(mx + largeur, my + longueur);
-        ctx.arc(mx, my + longueur, largeur, 0, Math.PI);
-        ctx.closePath();
-        ctx.fill();
-      });
-    }
+    const epaisseur = m.rayon * 0.06;
 
     dessinerDalle(
       ctx,

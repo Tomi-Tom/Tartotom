@@ -15,7 +15,7 @@ import {
 } from '@tartopom/engine';
 import type { Decor, Gateau } from '@tartopom/engine';
 import { MATIERE_DECOR, couleurDeParfum, encombrement, fondGlacage } from './gateau';
-import { couleurDecor } from './scene';
+import { couleurDecor } from './apercu';
 
 const cadre = { x: 0, y: 0, largeur: 200, hauteur: 200 };
 
@@ -23,10 +23,8 @@ function gateau(part: Partial<Gateau> = {}): Gateau {
   return canoniser({
     forme: 'rond',
     couches: ['vanille'],
-    garniture: 'aucune',
     cuisson: 'dore',
     glacage: 'fraise',
-    finition: 'lisse',
     decors: [],
     ...part,
   });
@@ -40,11 +38,11 @@ describe('encombrement', () => {
   it('ne déborde jamais du cadre, quelle que soit la recette', () => {
     const recettes: Partial<Gateau>[] = [
       {},
-      { couches: ['vanille', 'chocolat', 'fraise'], garniture: 'ganache' },
+      { couches: ['vanille', 'chocolat', 'fraise'] },
       { decors: ['bougie'] },
       { decors: ['cerise'] },
       { glacage: 'aucun' },
-      { couches: ['vanille', 'vanille', 'vanille'], garniture: 'caramel', decors: ['bougie', 'cerise'] },
+      { couches: ['vanille', 'vanille', 'vanille'], decors: ['bougie', 'cerise'] },
     ];
     for (const forme of FORMES) {
       for (const part of recettes) {

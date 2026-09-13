@@ -7,10 +7,8 @@ import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
 const gateau: Gateau = canoniser({
   forme: 'lune',
   couches: ['abricot', 'framboise'],
-  garniture: 'creme',
   cuisson: 'dore',
   glacage: 'pistache',
-  finition: 'ondule',
   decors: ['perles', 'bougie'],
 });
 
@@ -22,7 +20,7 @@ describe('versAdresse', () => {
     expect(versAdresse({ nom: 'nuit' })).toBe('#/nuit');
     expect(versAdresse({ nom: 'carnet' })).toBe('#/carnet');
     expect(versAdresse({ nom: 'reglages' })).toBe('#/reglages');
-    expect(versAdresse({ nom: 'regles' })).toBe('#/regles');
+    expect(versAdresse({ nom: 'repetition' })).toBe('#/repetition');
     expect(versAdresse({ nom: 'atelier' })).toBe('#/atelier');
   });
 
@@ -38,7 +36,7 @@ describe('depuisAdresse', () => {
     { nom: 'nuit' },
     { nom: 'carnet' },
     { nom: 'reglages' },
-    { nom: 'regles' },
+    { nom: 'repetition' },
     { nom: 'atelier' },
     { nom: 'service', numero: 1 },
     { nom: 'service', numero: DERNIER_SERVICE },
@@ -110,7 +108,7 @@ describe('estUnJeu', () => {
       { nom: 'carnet' },
       { nom: 'atelier' },
       { nom: 'reglages' },
-      { nom: 'regles' },
+      { nom: 'repetition' },
     ] as const) {
       expect(estUnJeu(ecran), ecran.nom).toBe(false);
     }

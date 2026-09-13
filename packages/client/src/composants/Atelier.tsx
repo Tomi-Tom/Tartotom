@@ -12,16 +12,13 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Decor, Finition, Forme, Garniture, Gateau, Glacage, Parfum } from '@tartopom/engine';
+import type { Decor, Forme, Gateau, Glacage, Parfum } from '@tartopom/engine';
 import {
   DECORS,
   DECOR_COURT,
   DECOR_TEINTES,
   ETAGES_MAX,
-  FINITIONS,
   FORMES,
-  GARNITURES,
-  GARNITURE_TEINTES,
   GLACAGES,
   MOTIF_PARFUM,
   PARFUMS,
@@ -29,9 +26,7 @@ import {
   canoniser,
   coder,
   decoder,
-  nomFinition,
   nomForme,
-  nomGarniture,
   nommer,
   nomParfum,
   rangerDecors,
@@ -41,7 +36,7 @@ import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
 import { ajuster } from '../rendu/echelle';
-import { dessinerApercu } from '../rendu/scene';
+import { dessinerApercu } from '../rendu/apercu';
 import { FormeIcone } from './FormeIcone';
 import { LienHub } from './LienHub';
 
@@ -54,10 +49,8 @@ interface Props {
 const NEUF: Gateau = {
   forme: 'rond',
   couches: ['vanille'],
-  garniture: 'aucune',
   cuisson: 'dore',
   glacage: 'fraise',
-  finition: 'lisse',
   decors: [],
 };
 
@@ -291,22 +284,6 @@ export function Atelier({ depart, reglages, aller }: Props) {
             ))}
           </Rangee>
 
-          {gateau.couches.length >= 2 && (
-            <Rangee titre="Garniture">
-              <div className="grille-choix">
-                {GARNITURES.map((garniture: Garniture) => (
-                  <Choix
-                    key={garniture}
-                    actif={gateau.garniture === garniture}
-                    couleur={garniture === 'aucune' ? '#e9e2d6' : GARNITURE_TEINTES[garniture]}
-                    libelle={garniture === 'aucune' ? 'sans' : nomGarniture(garniture).replace(/^à la |^au /, '')}
-                    onClick={() => modifier({ garniture })}
-                  />
-                ))}
-              </div>
-            </Rangee>
-          )}
-
           <Rangee titre="Glaçage">
             <div className="grille-choix">
               {GLACAGES.map((glacage: Glacage) => (
@@ -321,22 +298,6 @@ export function Atelier({ depart, reglages, aller }: Props) {
               ))}
             </div>
           </Rangee>
-
-          {gateau.glacage !== 'aucun' && (
-            <Rangee titre="Finition">
-              <div className="grille-choix">
-                {FINITIONS.map((finition: Finition) => (
-                  <Choix
-                    key={finition}
-                    actif={gateau.finition === finition}
-                    couleur="#ffe3ee"
-                    libelle={nomFinition(finition)}
-                    onClick={() => modifier({ finition })}
-                  />
-                ))}
-              </div>
-            </Rangee>
-          )}
 
           <Rangee titre="Décor">
             <div className="grille-choix">

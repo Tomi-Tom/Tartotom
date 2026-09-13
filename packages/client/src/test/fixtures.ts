@@ -67,3 +67,19 @@ export function premiereLivraisonFachee(
   }
   throw new Error(`aucun client fâché en trois minutes (service ${numero}, graine ${graine})`);
 }
+
+/**
+ * Un service joué jusqu'au bout, sans qu'on y touche.
+ *
+ * C'est l'état dont l'écran de fin a besoin : des objectifs, dont certains
+ * ratés — un joueur qui ne fait rien livre des gâteaux vides — et les quatre
+ * chiffres du tableau. Le produire par le moteur plutôt qu'à la main est la
+ * règle de ce fichier : une partie inventée décrit une fin que le jeu ne donne
+ * jamais.
+ */
+export function partieFinie(numero: number, graine: number): Partie {
+  let p = nouvellePartie('service', graine, { numeroService: numero });
+  for (let garde = 0; garde < 60 * 600 && !p.finie; garde += 1) p = jouer(p, 1 / 60).partie;
+  if (!p.finie) throw new Error(`le service ${numero} ne finit pas (graine ${graine})`);
+  return p;
+}

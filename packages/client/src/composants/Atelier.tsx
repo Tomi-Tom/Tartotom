@@ -20,6 +20,7 @@ import {
   ETAGES_MAX,
   FORMES,
   GLACAGES,
+  MAISON,
   MOTIF_PARFUM,
   PARFUMS,
   RECETTES,
@@ -227,7 +228,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
                 </button>
               </div>
               {saisie.length > 0 && !propose && (
-                <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: 'var(--rouge)' }}>
+                <p className="code-refus">
                   Ce code ne se relit pas. Huit signes, chiffres et lettres, sans I, L, O ni U.
                 </p>
               )}
@@ -242,8 +243,8 @@ export function Atelier({ depart, reglages, aller }: Props) {
                 <Choix
                   key={forme}
                   actif={gateau.forme === forme}
-                  couleur="#eef2f4"
-                  icone={<FormeIcone forme={forme} couleur="#3f484e" />}
+                  couleur={MAISON.acier}
+                  icone={<FormeIcone forme={forme} couleur={MAISON.acierNoir} />}
                   libelle={nomForme(forme)}
                   onClick={() => modifier({ forme })}
                 />
@@ -257,7 +258,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
                 <Choix
                   key={combien}
                   actif={gateau.couches.length === combien}
-                  couleur="#f6e3ca"
+                  couleur={MAISON.vitrineSombre}
                   libelle={`${combien} étage${combien > 1 ? 's' : ''}`}
                   onClick={() => reglerHauteur(combien)}
                 />
@@ -290,7 +291,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
                 <Choix
                   key={glacage}
                   actif={gateau.glacage === glacage}
-                  couleur={glacage === 'aucun' ? '#e9e2d6' : teintesDe(glacage).glacage}
+                  couleur={glacage === 'aucun' ? MAISON.vitrineSombre : teintesDe(glacage).glacage}
                   libelle={glacage === 'aucun' ? 'sans' : nomParfum(glacage)}
                   motif={glacage === 'aucun' || !reglages.motifs ? undefined : MOTIF_PARFUM[glacage]}
                   onClick={() => modifier({ glacage })}

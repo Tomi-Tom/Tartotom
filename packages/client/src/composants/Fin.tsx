@@ -23,7 +23,7 @@ import {
 } from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
-import { LienHub } from './LienHub';
+import { IDENTIFIANT, LienHub } from './LienHub';
 import { VignetteGateau } from './VignetteGateau';
 
 interface Props {
@@ -89,6 +89,29 @@ export function Etoiles({ combien, calme }: { combien: number; calme: boolean })
   );
 }
 
+/**
+ * Le bilan en une ligne, celle qu'on colle dans une conversation.
+ *
+ * Trois étoiles pleines, le reste en creux, le service et le score — et
+ * l'adresse de la cartouche, sans quoi le message dit qu'on a gagné sans dire
+ * à quoi. C'est du texte : il se relit dans n'importe quel logiciel, il ne
+ * pèse rien, et il ne dépend d'aucun service.
+ */
+export function bilanEnUneLigne(partie: Partie, etoiles: number): string {
+  const titre =
+    partie.mode === 'service' && partie.service
+      ? `service ${partie.service.numero} — ${partie.service.titre}`
+      : partie.mode === 'nuit'
+        ? 'nuit blanche'
+        : 'défi';
+  const astres = '★'.repeat(etoiles) + '☆'.repeat(Math.max(0, 3 - etoiles));
+  return [
+    `Tartotom · ${titre}`,
+    `${astres} · ${partie.score.toLocaleString('fr-FR')} points · ${partie.parfaits} parfait${partie.parfaits > 1 ? 's' : ''} sur ${partie.livrees}`,
+    `https://arcade.tombp.fr/#${IDENTIFIANT}`,
+  ].join('\n');
+}
+
 function LigneObjectif({ objectif }: { objectif: Objectif }) {
   return (
     <li className={`objectif${objectif.atteint ? ' objectif--atteint' : ''}`}>
@@ -119,6 +142,13 @@ export function Fin({
   aller,
 }: Props) {
   const { objectifs, etoiles } = objectifsDe(partie);
+  const [partage, setPartage] = useState(false);
+
+  useEffect(() => {
+    if (!partage) return;
+    const minuteur = window.setTimeout(() => setPartage(false), 2000);
+    return () => window.clearTimeout(minuteur);
+  }, [partage]);
 
   const titre =
     partie.mode === 'service'
@@ -204,6 +234,16 @@ export function Fin({
         </p>
 
         <div className="panneau-actions">
+          <button
+            type="button"
+            className="bouton bouton--fantome"
+            onClick={() => {
+              void navigator.clipboard?.writeText(bilanEnUneLigne(partie, etoiles));
+              setPartage(true);
+            }}
+          >
+            {partage ? 'Copié !' : 'Partager'}
+          </button>
           {suivant && suivantOuvert ? (
             <button
               type="button"
@@ -236,8 +276,9 @@ export function Fin({
           </button>
         </div>
 
-        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
-          <LienHub discret />
+        <div className="pied-cartouche">
+          <LienHub discret id={IDENTIFIANT} />
+          <span className="cartouche-id">{IDENTIFIANT}</span>
         </div>
       </div>
     </div>

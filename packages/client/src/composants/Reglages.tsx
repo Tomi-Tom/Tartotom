@@ -143,8 +143,7 @@ export function Reglages({ reglages, majReglages, carnet, effacerLeCarnet, aller
               <div className="panneau-actions">
                 <button
                   type="button"
-                  className="bouton"
-                  style={{ background: 'var(--rouge)', color: '#fff', boxShadow: '0 3px 0 #a8283c' }}
+                  className="bouton bouton--danger"
                   onClick={() => {
                     effacerLeCarnet();
                     setConfirmation(false);

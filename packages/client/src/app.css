@@ -2643,3 +2643,46 @@ button {
     transform: translateY(-100%);
   }
 }
+
+/*
+ * Le pied de l'écran de fin : le retour à l'arcade, et le numéro de cartouche.
+ *
+ * Le numéro n'est pas une décoration : c'est ce qui permet de dire de quel jeu
+ * on parle quand on partage une capture, et c'est la convention de la
+ * collection (`TBP-011`). Il est discret, en chiffres, et jamais un lien.
+ */
+.pied-cartouche {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.cartouche-id {
+  font-family: var(--chiffres);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--encre-douce);
+}
+
+/*
+ * La phrase qui accueille un code mal recopié.
+ *
+ * Elle portait `var(--rouge)`, une variable qui n'existe plus depuis que la
+ * palette a été refaite : la phrase s'affichait donc dans la couleur héritée,
+ * c'est-à-dire nulle part. L'alarme sombre est le ton de l'urgence sur la
+ * crème, et il est mesuré.
+ */
+.code-refus {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--alarme-sombre);
+}
+
+/* Le bouton qui efface : le seul de la maison qui ait le droit à l'alarme. */
+.bouton--danger {
+  background: var(--alarme-sombre);
+  color: var(--creme-vive);
+  box-shadow: inset 0 0 0 1px var(--alarme), var(--relief);
+}

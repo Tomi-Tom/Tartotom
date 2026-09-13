@@ -7,8 +7,27 @@
  * troisième — le score parfait n'a pas le droit de ressembler à un bon score.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
-import { Etoiles } from './Fin';
+import { act, render, screen, within } from '@testing-library/react';
+import { carnetVide, objectifsDe } from '@tartotom/engine';
+import { partieFinie } from '../test/fixtures';
+import { Etoiles, Fin } from './Fin';
+
+function monterLaFin(numero = 1, graine = 7) {
+  const partie = partieFinie(numero, graine);
+  render(
+    <Fin
+      partie={partie}
+      carnet={carnetVide()}
+      copies={0}
+      suivantOuvert={false}
+      calme
+      onRejouer={() => {}}
+      onQuitter={() => {}}
+      aller={() => {}}
+    />,
+  );
+  return partie;
+}
 
 function etoiles() {
   return screen.getAllByText('★');
@@ -44,5 +63,61 @@ describe('les étoiles de la fin de service', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+
+describe('l’écran de fin de service', () => {
+  it('liste les trois objectifs même ratés, avec leur avancement chiffré', () => {
+    const partie = monterLaFin();
+    const { objectifs } = objectifsDe(partie);
+    expect(objectifs.length).toBeGreaterThanOrEqual(3);
+    const lignes = screen.getAllByRole('listitem');
+    expect(lignes).toHaveLength(objectifs.length);
+    // Un objectif raté dit de combien : « — 2 sur 3 ». Sans le chiffre, on ne
+    // sait pas si l'on a manqué de peu ou de tout.
+    const rates = objectifs.filter((o) => !o.atteint && o.avancement);
+    expect(rates.length).toBeGreaterThan(0);
+    for (const objectif of rates) {
+      const ligne = lignes.find((l) => l.textContent?.includes(objectif.texte));
+      expect(ligne, objectif.texte).toBeTruthy();
+      expect(ligne?.textContent).toContain(
+        `${objectif.avancement?.fait} sur ${objectif.avancement?.sur}`,
+      );
+    }
+  });
+
+  it('donne les quatre chiffres du tableau, chacun sous son étiquette', () => {
+    const partie = monterLaFin();
+    const tableau = document.querySelector('.tableau');
+    expect(tableau).toBeTruthy();
+    for (const etiquette of ['points', 'gâteaux livrés', 'parfaits', 'étoiles en moyenne']) {
+      expect(within(tableau as HTMLElement).getByText(etiquette)).toBeInTheDocument();
+    }
+    expect(within(tableau as HTMLElement).getByText(String(partie.livrees))).toBeInTheDocument();
+  });
+
+  it('offre les quatre sorties : rejouer, le service suivant, l’arcade, partager', () => {
+    monterLaFin();
+    expect(screen.getByRole('button', { name: /refaire ce service/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /les services/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /partager/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /arcade/i })).toHaveAttribute(
+      'href',
+      'https://arcade.tombp.fr/#TBP-011',
+    );
+  });
+
+  it('porte l’identifiant de la cartouche, pour qu’on sache de quel jeu on parle', () => {
+    monterLaFin();
+    expect(screen.getByText('TBP-011')).toBeInTheDocument();
+  });
+
+  it('annonce les étoiles en toutes lettres, et pas seulement en glyphes', () => {
+    const partie = monterLaFin();
+    const { etoiles } = objectifsDe(partie);
+    expect(
+      screen.getByLabelText(`${etoiles} étoile${etoiles > 1 ? 's' : ''} sur 3`),
+    ).toBeInTheDocument();
   });
 });

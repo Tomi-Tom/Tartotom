@@ -5,8 +5,8 @@
  * fixture inventé finit toujours par décrire une situation que le jeu ne produit
  * pas, et le test passe alors sur un écran qui n'existe pas.
  */
-import { jouer, nouvellePartie, regler } from '@tartopom/engine';
-import type { Partie } from '@tartopom/engine';
+import { jouer, nouvellePartie, regler } from '@tartotom/engine';
+import type { Partie } from '@tartotom/engine';
 import { vue } from '../vue';
 import type { Vue } from '../vue';
 

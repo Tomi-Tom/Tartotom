@@ -12,8 +12,8 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { Carnet } from '@tartopom/engine';
-import { RECETTES, badges, decoder, nommer, petitNom } from '@tartopom/engine';
+import type { Carnet } from '@tartotom/engine';
+import { RECETTES, badges, decoder, nommer, petitNom } from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
 import { LienHub } from './LienHub';

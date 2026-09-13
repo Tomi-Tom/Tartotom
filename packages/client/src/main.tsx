@@ -4,7 +4,7 @@ import { App } from './App';
 import './app.css';
 
 const racine = document.getElementById('racine');
-if (!racine) throw new Error('Tartopom : pas de racine dans la page');
+if (!racine) throw new Error('Tartotom : pas de racine dans la page');
 
 createRoot(racine).render(
   <StrictMode>

@@ -12,8 +12,8 @@
  */
 
 import { useEffect, useRef } from 'react';
-import type { Gateau } from '@tartopom/engine';
-import { nommer } from '@tartopom/engine';
+import type { Gateau } from '@tartotom/engine';
+import { nommer } from '@tartotom/engine';
 import { ajuster } from '../rendu/echelle';
 import { dessinerGateau } from '../rendu/gateau';
 

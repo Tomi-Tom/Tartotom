@@ -1,5 +1,5 @@
 /**
- * Le hasard de Tartopom, et il est reproductible.
+ * Le hasard de Tartotom, et il est reproductible.
  *
  * Une commande doit pouvoir se rejouer à l'identique : c'est ce qui permet à un
  * défi de se partager par une graine, et à un test d'affirmer quelque chose de

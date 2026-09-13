@@ -8,8 +8,8 @@
  */
 
 import { useMemo } from 'react';
-import type { Forme } from '@tartopom/engine';
-import { contour } from '@tartopom/engine';
+import type { Forme } from '@tartotom/engine';
+import { contour } from '@tartotom/engine';
 
 export function FormeIcone({ forme, couleur = 'currentColor' }: { forme: Forme; couleur?: string }) {
   const chemin = useMemo(() => {

@@ -8,8 +8,8 @@
  * attendent ici que ces modules les réclament.
  */
 
-import type { Decor, Gateau } from '@tartopom/engine';
-import { MAISON } from '@tartopom/engine';
+import type { Decor, Gateau } from '@tartotom/engine';
+import { MAISON } from '@tartotom/engine';
 import { MATIERE_DECOR, dessinerGateau } from './gateau';
 
 /** Un rectangle à coins ronds, tracé sans être rempli : à l'appelant de remplir ou de découper. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Decor, Glacage } from '@tartopom/engine';
+import type { Decor, Glacage } from '@tartotom/engine';
 import {
   DECORS,
   DECOR_TEINTES,
@@ -10,8 +10,8 @@ import {
   couleurGlacage,
   ecartPercu,
   luminance,
-} from '@tartopom/engine';
-import { FORMES, contour, dedans } from '@tartopom/engine';
+} from '@tartotom/engine';
+import { FORMES, contour, dedans } from '@tartotom/engine';
 import { MATIERE_DECOR, ancrer, semerDessus, surLeTour } from './gateau';
 
 /** Tous les fonds sur lesquels un décor peut se retrouver posé. */

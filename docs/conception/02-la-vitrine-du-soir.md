@@ -1,6 +1,6 @@
 # La vitrine du soir
 
-*Comment Tartopom a cessé de « ne ressembler à rien ».*
+*Comment Tartotom a cessé de « ne ressembler à rien ».*
 
 ---
 

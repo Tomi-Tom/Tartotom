@@ -26,7 +26,7 @@ import type {
   Partie,
   Piece,
   Poste,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 import {
   DECOR_COURT,
   DECOR_TEINTES,
@@ -48,7 +48,7 @@ import {
   repereDe,
   teintesDe,
   zoneDuPoste,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 
 /**
  * Le fil de couleur qui relie une carte à son moule.

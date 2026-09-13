@@ -83,7 +83,7 @@ for (const fichier of contenu) {
   for (const adresse of new Set(adresses)) {
     const permise =
       adresse.startsWith(RETOUR) ||
-      adresse.startsWith('https://tartopom.tombp.fr') ||
+      adresse.startsWith('https://tartotom.tombp.fr') ||
       adresse.startsWith('http://www.w3.org') || // l'espace de noms SVG, qui n'est pas une requête
       adresse.startsWith('https://react.dev'); // React met ses pages d'erreur en dur dans ses messages
     if (!permise) {

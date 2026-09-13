@@ -1,9 +1,9 @@
 {
-  "name": "@tartopom/engine",
+  "name": "@tartotom/engine",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Le moteur de Tartopom — le gâteau, la commande, la note et la chaîne. Pur, déterministe, sans navigateur.",
+  "description": "Le moteur de Tartotom — le gâteau, la commande, la note et la chaîne. Pur, déterministe, sans navigateur.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

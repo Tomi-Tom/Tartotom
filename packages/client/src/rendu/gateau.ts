@@ -16,7 +16,7 @@
  * six équations de contour et une palette.
  */
 
-import type { Cuisson, Decor, Forme, Gateau, Parfum, Point } from '@tartopom/engine';
+import type { Cuisson, Decor, Forme, Gateau, Parfum, Point } from '@tartotom/engine';
 import {
   DECORS,
   MAISON,
@@ -29,7 +29,7 @@ import {
   teintesCuites,
   couleurGlacage,
   versRvb,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 import { POLICE_TEXTE } from './polices';
 
 export interface Cadre {

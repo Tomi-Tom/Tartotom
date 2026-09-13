@@ -33,8 +33,8 @@ describe('PALIERS', () => {
 
   it('mettent deux moules sur le tapis dès le premier service', () => {
     // Le P0 de l’audit : `simultanes: 1` rendait la règle du jeu inerte
-    // pendant six services, soit dix-huit minutes avant que Tartopom
-    // commence. Deux moules dès la première minute, ou ce n’est pas Tartopom.
+    // pendant six services, soit dix-huit minutes avant que Tartotom
+    // commence. Deux moules dès la première minute, ou ce n’est pas Tartotom.
     expect((PALIERS[0] as { simultanes: number }).simultanes).toBe(2);
   });
 

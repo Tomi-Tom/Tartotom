@@ -1,9 +1,9 @@
 {
-  "name": "@tartopom/client",
+  "name": "@tartotom/client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Le client web de Tartopom (Vite + React 19 + canvas 2D)",
+  "description": "Le client web de Tartotom (Vite + React 19 + canvas 2D)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -15,7 +15,7 @@
     "@fontsource/bree-serif": "^5.3.0",
     "@fontsource/dm-mono": "^5.3.0",
     "@fontsource/work-sans": "^5.3.0",
-    "@tartopom/engine": "*",
+    "@tartotom/engine": "*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

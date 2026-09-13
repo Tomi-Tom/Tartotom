@@ -3,7 +3,7 @@
  *
  * Trois leviers, et **un seul à la fois** : le catalogue (combien de choix par
  * poste), la densité (combien de moules sur le tapis), la vitesse. C'est ce que
- * Comfy Cakes fait mal — tout à la fois, par palier — et ce que Tartopom v1
+ * Comfy Cakes fait mal — tout à la fois, par palier — et ce que Tartotom v1
  * faisait à l'envers : le contenu d'abord, la densité au septième service.
  *
  * La correction la plus importante de v2 tient dans une ligne : `simultanes: 2`
@@ -104,7 +104,7 @@ export const PALIERS: readonly Palier[] = [
     ...SOCLE,
     numero: 1,
     titre: 'Apprenti',
-    devise: 'Deux moules sur le tapis, deux pâtes, un four. Tout Tartopom est là.',
+    devise: 'Deux moules sur le tapis, deux pâtes, un four. Tout Tartotom est là.',
   },
   {
     ...SOCLE,

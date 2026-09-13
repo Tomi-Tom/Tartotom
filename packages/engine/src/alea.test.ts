@@ -108,8 +108,8 @@ describe('chance', () => {
 
 describe('graineDe', () => {
   it('est stable et distingue deux textes proches', () => {
-    expect(graineDe('tartopom')).toBe(graineDe('tartopom'));
-    expect(graineDe('tartopom')).not.toBe(graineDe('tartopon'));
+    expect(graineDe('tartotom')).toBe(graineDe('tartotom'));
+    expect(graineDe('tartotom')).not.toBe(graineDe('tartopon'));
   });
 
   it('rend un entier non signé sur 32 bits', () => {

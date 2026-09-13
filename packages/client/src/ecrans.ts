@@ -7,8 +7,8 @@
  * partage par un lien, et un rechargement qui ne renvoie pas à l'accueil.
  */
 
-import type { Gateau } from '@tartopom/engine';
-import { DERNIER_SERVICE, coder, decoder } from '@tartopom/engine';
+import type { Gateau } from '@tartotom/engine';
+import { DERNIER_SERVICE, coder, decoder } from '@tartotom/engine';
 
 export type Ecran =
   | { nom: 'accueil' }
@@ -86,7 +86,7 @@ export function depuisAdresse(hachage: string): Ecran {
 export function lienDeDefi(gateau: Gateau): string {
   const base =
     typeof window === 'undefined'
-      ? 'https://tartopom.tombp.fr/'
+      ? 'https://tartotom.tombp.fr/'
       : window.location.origin + window.location.pathname;
   return `${base}#/defi/${coder(gateau)}`;
 }

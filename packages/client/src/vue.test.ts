@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { jouer, nomForme, noter, nouvellePartie, regler } from '@tartopom/engine';
-import type { Forme, Gateau, Livraison, Partie } from '@tartopom/engine';
+import { jouer, nomForme, noter, nouvellePartie, regler } from '@tartotom/engine';
+import type { Forme, Gateau, Livraison, Partie } from '@tartotom/engine';
 import { vue } from './vue';
 
 /** Avance la partie de `ticks` pas de 1/60 s, comme la vraie boucle. */

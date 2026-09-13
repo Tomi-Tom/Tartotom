@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DERNIER_SERVICE, canoniser, coder } from '@tartopom/engine';
-import type { Gateau } from '@tartopom/engine';
+import { DERNIER_SERVICE, canoniser, coder } from '@tartotom/engine';
+import type { Gateau } from '@tartotom/engine';
 import type { Ecran } from './ecrans';
 import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
 

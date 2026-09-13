@@ -30,7 +30,7 @@ function recette(cle: string, nom: string, histoire: string, gateau: Omit<Gateau
 }
 
 export const RECETTES: readonly Recette[] = [
-  recette('tartopom', 'La Tartopom', 'La maison. Trois pommes n’y sont pour rien, c’est le nom qui a menti le premier.', {
+  recette('tartotom', 'La Tartotom', 'La maison. Trois pommes n’y sont pour rien, c’est le nom qui a menti le premier.', {
     forme: 'rond',
     couches: ['vanille', 'fraise', 'vanille'],
     glacage: 'vanille',

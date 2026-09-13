@@ -18,7 +18,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import type { Decor, Forme, Glacage, Parfum, Poste } from '@tartopom/engine';
+import type { Decor, Forme, Glacage, Parfum, Poste } from '@tartotom/engine';
 import type { BoutonVue, GroupeVue, Vue } from '../vue';
 
 export interface Actions {

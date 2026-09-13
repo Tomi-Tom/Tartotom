@@ -8,16 +8,16 @@
  * même ordre.
  */
 
-import type { Carnet } from '@tartopom/engine';
-import { carnetVide, relireCarnet } from '@tartopom/engine';
+import type { Carnet } from '@tartotom/engine';
+import { carnetVide, relireCarnet } from '@tartotom/engine';
 
 /**
  * Les codes ont changé de format avec la suppression de deux champs. Un carnet
  * de v1 relu ici rendrait des gâteaux faux ; on repart d'un carnet vide plutôt
  * que de mentir sur ce qu'on a servi.
  */
-const CLE_CARNET = 'tartopom.carnet.v2';
-const CLE_REGLAGES = 'tartopom.reglages.v1';
+const CLE_CARNET = 'tartotom.carnet.v2';
+const CLE_REGLAGES = 'tartotom.reglages.v1';
 
 export interface ReglagesJoueur {
   son: boolean;

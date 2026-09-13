@@ -12,8 +12,8 @@ import {
   couleurGlacage,
   ecartPercu,
   teintesCuites,
-} from '@tartopom/engine';
-import type { Decor, Gateau } from '@tartopom/engine';
+} from '@tartotom/engine';
+import type { Decor, Gateau } from '@tartotom/engine';
 import { MATIERE_DECOR, couleurDeParfum, encombrement, fondGlacage } from './gateau';
 import { couleurDecor } from './apercu';
 

@@ -13,7 +13,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import type { Carnet } from '@tartopom/engine';
+import type { Carnet } from '@tartotom/engine';
 import {
   DERNIER_SERVICE,
   RECETTES,
@@ -23,7 +23,7 @@ import {
   service,
   serviceJouable,
   totalEtoiles,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
 import { LienHub } from './LienHub';
@@ -70,7 +70,7 @@ export function Accueil({ carnet, reglages, aller }: Props) {
 
       <div className="accueil">
         <div className="enseigne">
-          <h1>Tartopom</h1>
+          <h1>Tartotom</h1>
           <p>La chaîne de pâtisserie où le gâteau ne vous attend pas</p>
         </div>
 

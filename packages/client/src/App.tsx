@@ -13,8 +13,8 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import type { Carnet } from '@tartopom/engine';
-import { carnetVide, serviceJouable } from '@tartopom/engine';
+import type { Carnet } from '@tartotom/engine';
+import { carnetVide, serviceJouable } from '@tartotom/engine';
 import type { Ecran } from './ecrans';
 import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';

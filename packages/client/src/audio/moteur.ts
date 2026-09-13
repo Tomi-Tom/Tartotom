@@ -1,5 +1,5 @@
 /**
- * Le peu d'audio dont Tartopom a besoin, et il est entièrement fabriqué ici.
+ * Le peu d'audio dont Tartotom a besoin, et il est entièrement fabriqué ici.
  *
  * Pas un fichier son : tout sort d'oscillateurs et de bruit filtré. Cela pèse
  * zéro octet livré, se règle au demi-ton près, et évite la question des

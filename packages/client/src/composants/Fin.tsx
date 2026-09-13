@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useState } from 'react';
-import type { Carnet, Objectif, Partie } from '@tartopom/engine';
+import type { Carnet, Objectif, Partie } from '@tartotom/engine';
 import {
   DERNIER_SERVICE,
   coder,
@@ -20,7 +20,7 @@ import {
   nommer,
   objectifsDe,
   service,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
 import { LienHub } from './LienHub';

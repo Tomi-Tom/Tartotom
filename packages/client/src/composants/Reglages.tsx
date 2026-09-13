@@ -14,8 +14,8 @@
  */
 
 import { useState } from 'react';
-import type { Carnet } from '@tartopom/engine';
-import { MOTIF_PARFUM, PARFUMS, nomParfum, teintesDe } from '@tartopom/engine';
+import type { Carnet } from '@tartotom/engine';
+import { MOTIF_PARFUM, PARFUMS, nomParfum, teintesDe } from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
 import { LienHub } from './LienHub';

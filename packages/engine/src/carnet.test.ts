@@ -65,12 +65,12 @@ describe('deposer', () => {
   });
 
   it('coche la recette de la maison quand c’en était une', () => {
-    const carnet = deposer(carnetVide(), { gateau, bulletin: parfait, recette: 'tartopom' });
-    expect(carnet.signatures).toEqual(['tartopom']);
+    const carnet = deposer(carnetVide(), { gateau, bulletin: parfait, recette: 'tartotom' });
+    expect(carnet.signatures).toEqual(['tartotom']);
   });
 
   it('ne coche pas une recette ratée', () => {
-    const carnet = deposer(carnetVide(), { gateau, bulletin: rate, recette: 'tartopom' });
+    const carnet = deposer(carnetVide(), { gateau, bulletin: rate, recette: 'tartotom' });
     expect(carnet.signatures).toEqual([]);
   });
 });
@@ -223,7 +223,7 @@ describe('relireCarnet', () => {
   });
 
   it('jette une signature qui ne correspond à aucune recette connue', () => {
-    expect(relireCarnet({ signatures: ['tartopom', 'gateau-fantome'] }).signatures).toEqual(['tartopom']);
+    expect(relireCarnet({ signatures: ['tartotom', 'gateau-fantome'] }).signatures).toEqual(['tartotom']);
   });
 
   it('jette un service au numéro impossible plutôt que d’ouvrir un niveau qui n’existe pas', () => {
@@ -240,7 +240,7 @@ describe('relireCarnet', () => {
   });
 
   it('fait l’aller-retour par JSON sans rien perdre', () => {
-    let carnet = deposer(carnetVide(), { gateau, bulletin: parfait, recette: 'tartopom' });
+    let carnet = deposer(carnetVide(), { gateau, bulletin: parfait, recette: 'tartotom' });
     carnet = retenirLecon(carnet, 'molette');
     carnet = cloturer(carnet, {
       mode: 'service',

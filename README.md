@@ -1,7 +1,7 @@
-# Tartopom
+# Tartotom
 
 **La chaîne de pâtisserie où le gâteau ne vous attend pas.**
-→ [tartopom.tombp.fr](https://tartopom.tombp.fr) · TBP-011 de la collection
+→ [tartotom.tombp.fr](https://tartotom.tombp.fr) · TBP-011 de la collection
 [arcade.tombp.fr](https://arcade.tombp.fr)
 
 Un client commande un gâteau. Sa carte voyage **au-dessus du moule**, sur le

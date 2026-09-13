@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Decor, Forme, Gateau, Glacage, Parfum } from '@tartopom/engine';
+import type { Decor, Forme, Gateau, Glacage, Parfum } from '@tartotom/engine';
 import {
   DECORS,
   DECOR_COURT,
@@ -31,7 +31,7 @@ import {
   nomParfum,
   rangerDecors,
   teintesDe,
-} from '@tartopom/engine';
+} from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';

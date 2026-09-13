@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { noter, nouvellePartie } from '@tartopom/engine';
-import type { Gateau, Livraison } from '@tartopom/engine';
+import { noter, nouvellePartie } from '@tartotom/engine';
+import type { Gateau, Livraison } from '@tartotom/engine';
 import { vue } from '../vue';
 import type { VerdictVue } from '../vue';
 import { VerdictLivraison } from './VerdictLivraison';

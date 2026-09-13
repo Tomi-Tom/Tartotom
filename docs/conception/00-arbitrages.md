@@ -1,6 +1,6 @@
 # Les arbitrages
 
-Ce que Tartopom a décidé, et ce qu'il a refusé. Chaque entrée dit **pourquoi**,
+Ce que Tartotom a décidé, et ce qu'il a refusé. Chaque entrée dit **pourquoi**,
 parce que la décision se reprend un jour et que la raison est ce qui manque
 toujours à ce moment-là.
 

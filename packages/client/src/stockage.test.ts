@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { carnetVide } from '@tartopom/engine';
+import { carnetVide } from '@tartotom/engine';
 import { chargerCarnet, sauverCarnet } from './stockage';
 
 describe('le stockage du carnet', () => {
@@ -7,8 +7,8 @@ describe('le stockage du carnet', () => {
 
   it('ignore un carnet de v1 au lieu d’en relire des codes devenus faux', () => {
     window.localStorage.setItem(
-      'tartopom.carnet.v1',
-      JSON.stringify({ codes: ['ABCD-EFGH'], signatures: ['tartopom'], appris: [] }),
+      'tartotom.carnet.v1',
+      JSON.stringify({ codes: ['ABCD-EFGH'], signatures: ['tartotom'], appris: [] }),
     );
     expect(chargerCarnet().codes).toEqual([]);
   });

@@ -4,6 +4,12 @@ Ce que Tartotom a décidé, et ce qu'il a refusé. Chaque entrée dit **pourquoi
 parce que la décision se reprend un jour et que la raison est ce qui manque
 toujours à ce moment-là.
 
+> **Trois de ces arbitrages ont été révoqués par la v2** (13 septembre 2026) :
+> le 5 en partie, le 8 et le 14 en entier. Ils portent chacun un bandeau à leur
+> place, avec la raison et le renvoi. On ne réécrit pas l'histoire ; on dit
+> quand elle a changé. La conception qui fait autorité aujourd'hui est
+> [`03-le-service-du-dimanche.md`](03-le-service-du-dimanche.md).
+
 ---
 
 ## 1. La molette appartient à la machine
@@ -55,6 +61,12 @@ seconde et demie au lieu de deux.
 
 ## 5. La cuisson ne se compare pas à la carte
 
+> **Toujours vrai, mais la moitié est tombée.** La cuisson reste une qualité de
+> fabrication et non un critère de conformité — c'est la bonne moitié. Ce qui
+> est révoqué, c'est la « cinquième étoile » : v2 en compte trois, une par
+> objectif de service, et la note n'en distribue plus cinq par gâteau.
+> Voir [`03-le-service-du-dimanche.md`](03-le-service-du-dimanche.md).
+
 **Décidé.** Elle pèse sur la note comme une qualité de fabrication.
 
 Personne ne commande un gâteau brûlé. En faire un critère de conformité aurait
@@ -85,6 +97,15 @@ glaçage manquant à quelqu'un dont le pupitre à glaçage n'existe pas encore
 serait une faute de conception déguisée en difficulté.
 
 ## 8. Un seul pupitre sur téléphone, choisi par la machine
+
+> **Révoqué par v2** (tâche 3.4 de la refonte). Le guichet unique cachait
+> quatre postes sur cinq pour en montrer un, et le joueur perdait au four le
+> moule qu'il était allé regarder au décor. Le remède était pire que le mal
+> qu'il soignait : à sept postes il fallait bien cacher, à cinq il ne le faut
+> plus. L'écran de service est en **trois bandes** — la commande en haut, le
+> tapis au milieu, les cinq postes en bas — à toutes les largeurs, et chaque
+> bouton est à l'aplomb de sa zone.
+> Voir [`03-le-service-du-dimanche.md`](03-le-service-du-dimanche.md).
 
 **Décidé.** En dessous de 900 px de large, un pupitre à la fois, choisi par
 `conseil.ts`, avec des onglets pour forcer.
@@ -195,6 +216,15 @@ visage qui change entre la commande et la livraison, donc la seule qu'on
 regarde.
 
 ### 14. On apprend en jouant, pas dans un menu
+
+> **Révoqué par v2** (partie 7 de la refonte). Le principe était juste et
+> l'exécution le trahissait : une bulle qui s'ouvre au moment exact où la règle
+> se joue interrompt le geste qu'elle explique, et le moule passe pendant
+> qu'on lit. Les quatre bulles et les 1 122 mots d'aide sont remplacés par la
+> **répétition** — trente secondes, tapis à l'arrêt, un client, une flèche sur
+> le bouton à presser, et l'on recommence quand on se trompe. On apprend
+> toujours en jouant ; on apprend maintenant **avant** que le chrono ne coure.
+> Voir [`03-le-service-du-dimanche.md`](03-le-service-du-dimanche.md).
 
 **Décidé.** Quatre bulles, déclenchées par la situation, closes par le geste.
 

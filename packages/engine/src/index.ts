@@ -25,3 +25,4 @@ export * from './partie';
 export * from './postes';
 export * from './recettes';
 export * from './services';
+export * from './simulation';

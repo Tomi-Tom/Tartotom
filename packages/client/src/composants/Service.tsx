@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Carnet, Gateau, Mode, Partie, Piece } from '@tartotom/engine';
 import { jouer, nouvellePartie, pieceAuPoste, resteAServir } from '@tartotom/engine';
+import { annonce } from '../annonce';
 import * as bruit from '../audio/bruitages';
 import { arreterMusique, demarrerMusique } from '../audio/musique';
 import { commandeDuClavier, executer } from '../clavier';
@@ -265,6 +266,8 @@ export function Service(props: Props) {
   };
 
   const { partie, vue } = instantane;
+  // La voix du tapis : recalculée quand la signature change, et pas plus souvent.
+  const voix = useMemo(() => annonce(vue), [vue]);
   return (
     <div className="service">
       <File
@@ -277,7 +280,10 @@ export function Service(props: Props) {
         motifs={props.reglages.motifs}
       />
       <div className="tapis" data-testid="tapis" ref={conteneurRef}>
-        <canvas ref={canvasRef} role="img" aria-label="Le tapis" />
+        <canvas ref={canvasRef} role="img" aria-label={`Le tapis. ${voix}`} />
+        <p role="status" aria-live="polite" className="pour-lecteur">
+          {voix}
+        </p>
         {vue.verdict && <VerdictLivraison verdict={vue.verdict} motifs={props.reglages.motifs} />}
       </div>
       <Pupitre vue={vue} actions={actions} />

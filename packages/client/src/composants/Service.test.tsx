@@ -43,6 +43,16 @@ describe('l’écran de service', () => {
     expect(canvas.tagName).toBe('CANVAS');
   });
 
+  it('porte la voix du tapis dans une zone vivante, et la même sur le canvas', () => {
+    render(<Service {...props(1)} depart={partieAuPoste(1, 4, 0.3)} />);
+    const statut = screen.getByRole('status');
+    expect(statut).toHaveClass('pour-lecteur');
+    expect(statut).toHaveAttribute('aria-live', 'polite');
+    expect(statut.textContent).toMatch(/sur le tapis\./);
+    const canvas = screen.getByRole('img', { name: /tapis/i });
+    expect(canvas.getAttribute('aria-label')).toContain(statut.textContent);
+  });
+
   it('agit sur la partie quand on presse un bouton d’action', async () => {
     // L’écran expose sa référence par une prop de test `onEtat`.
     let derniere: Partie | null = null;

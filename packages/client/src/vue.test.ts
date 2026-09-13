@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { jouer, nomForme, noter, nouvellePartie, regler } from '@tartotom/engine';
 import type { Forme, Gateau, Livraison, Partie } from '@tartotom/engine';
-import { vue } from './vue';
+import { signatureDeLaVue, vue } from './vue';
+import { partieAuPoste, vueDe } from './test/fixtures';
 
 /** Avance la partie de `ticks` pas de 1/60 s, comme la vraie boucle. */
 function tics(depart: Partie, ticks: number): Partie {
@@ -265,5 +266,26 @@ describe('vue — la vitrine', () => {
     const trois = [gateauA(), gateauB(), gateauC()];
     const v = vue({ partie: p, vitrine: trois, verdict: null, etroit: false });
     expect(v.vitrine).toEqual(trois);
+  });
+});
+
+describe('la signature de la vue', () => {
+  it('change quand un bouton s’allume, et pas entre deux images identiques', () => {
+    const avant = vueDe(partieAuPoste(1, 4, 0.15));
+    const apres = vueDe(partieAuPoste(1, 4, 0.25));
+    expect(signatureDeLaVue(avant)).toBe(signatureDeLaVue(avant));
+    expect(signatureDeLaVue(avant)).not.toBe(signatureDeLaVue(apres));
+  });
+
+  it('ne bouge pas à chaque image pendant qu’une échéance court', () => {
+    // Quatre changements par seconde tout au plus : l’échéance est signée au
+    // quart de seconde près, pas au millième.
+    let p = partieAuPoste(1, 4, 0.25);
+    const signatures = new Set<string>();
+    for (let i = 0; i < 60; i += 1) {
+      signatures.add(signatureDeLaVue(vueDe(p)));
+      p = jouer(p, 1 / 60).partie;
+    }
+    expect(signatures.size).toBeLessThanOrEqual(8);
   });
 });

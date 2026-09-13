@@ -1,0 +1,311 @@
+/**
+ * L'écran de service : trois bandes, une boucle, et rien d'autre.
+ *
+ * La file en haut, le tapis au milieu, le pupitre en bas. L'état de la partie
+ * vit dans une référence (il change soixante fois par seconde) ; le canvas est
+ * nourri sans passer par React ; la file et le pupitre sont du DOM, rendus
+ * depuis la **vue** (`vue.ts`), et ne sont refaits que lorsque la signature de
+ * cette vue change. La signature est calculée sur la vue, pas sur l'état : rien
+ * de ce que l'écran affiche ne peut donc changer sans qu'elle change.
+ *
+ * Ce qui encombrait `Jeu.tsx` (802 lignes, 14 effets) est sorti : les gestes
+ * dans `gestes.ts`, le clavier dans `clavier.ts`, la reprise dans `reprise.ts`
+ * et `Reprise.tsx`, la clôture dans `cloture.ts`, la pause dans `Pause.tsx`,
+ * la scène dans `rendu/scene.ts`.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Carnet, Gateau, Mode, Partie, Piece } from '@tartotom/engine';
+import { jouer, nouvellePartie, pieceAuPoste, resteAServir } from '@tartotom/engine';
+import * as bruit from '../audio/bruitages';
+import { arreterMusique, demarrerMusique } from '../audio/musique';
+import { commandeDuClavier, executer } from '../clavier';
+import { cloturerLaPartie } from '../cloture';
+import type { Ecran } from '../ecrans';
+import { ajuster } from '../rendu/echelle';
+import { dessinerScene } from '../rendu/scene';
+import { CADENCE_REPRISE, ecrireReprise, effacerReprise, repriseDe } from '../reprise';
+import type { ReglagesJoueur } from '../stockage';
+import type { Vue } from '../vue';
+import { signatureDeLaVue, vue as calculerLaVue } from '../vue';
+import { File } from './File';
+import { Fin } from './Fin';
+import type { Atelier } from './gestes';
+import { atelierNeuf, encaisser, fabriquerActions, jeterLeGateau, prelever, souffler } from './gestes';
+import { Pause } from './Pause';
+import { Pupitre } from './Pupitre';
+import { Reprise } from './Reprise';
+import { useSon } from './useSon';
+import { VerdictLivraison } from './VerdictLivraison';
+
+interface Props {
+  mode: Mode;
+  numeroService?: number;
+  cible?: Gateau;
+  carnet: Carnet;
+  majCarnet: (carnet: Carnet) => void;
+  reglages: ReglagesJoueur;
+  majReglages: (reglages: ReglagesJoueur) => void;
+  aller: (ecran: Ecran) => void;
+  /** Pour les tests et l'automate : une graine fixe, un état de départ, une oreille. */
+  graine?: number;
+  depart?: Partie;
+  onEtat?: (partie: Partie) => void;
+}
+
+/** Sous cette largeur, un seul groupe de pupitre à la fois. */
+const ETROIT = 720;
+/** Le verdict de livraison reste deux secondes. */
+const DUREE_VERDICT = 2;
+
+function graineDuMoment(): number {
+  return (Date.now() ^ 0x5f3a) >>> 0;
+}
+
+function estEtroit(): boolean {
+  return typeof window !== 'undefined' && window.innerWidth < ETROIT;
+}
+
+export function Service(props: Props) {
+  const { mode, numeroService, cible, aller, majCarnet, onEtat } = props;
+  const options = useMemo(
+    () => ({ ...(numeroService !== undefined ? { numeroService } : {}), ...(cible ? { cible } : {}) }),
+    [numeroService, cible],
+  );
+  const neuve = useCallback(
+    () => nouvellePartie(mode, props.graine ?? graineDuMoment(), options),
+    [mode, options, props.graine],
+  );
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const conteneurRef = useRef<HTMLDivElement>(null);
+  // L'atelier : tout ce que la boucle lit et écrit, hors de React.
+  const a = useRef<Atelier>(atelierNeuf(props.depart ?? neuve(), props.carnet, props.reglages)).current;
+  a.reglages.current = props.reglages;
+  const tempsRef = useRef(0);
+  const derniereEcritureRef = useRef(0);
+  const etroitRef = useRef(estEtroit());
+  const signatureRef = useRef('');
+
+  const [instantane, setInstantane] = useState<{ partie: Partie; vue: Vue }>(() => ({
+    partie: a.partie.current,
+    vue: calculerLaVue({ partie: a.partie.current, vitrine: [], verdict: null, etroit: etroitRef.current }),
+  }));
+  const [pause, setPause] = useState(false);
+  const [fin, setFin] = useState<{ partie: Partie; suivantOuvert: boolean } | null>(null);
+  const [reprise, setReprise] = useState<Partie | null>(() =>
+    props.depart ? null : repriseDe(mode, numeroService),
+  );
+  if (reprise) a.pause.current = true;
+
+  const terminer = useCallback(
+    (p: Partie) => {
+      a.finie.current = true;
+      arreterMusique();
+      effacerReprise();
+      const bilan = cloturerLaPartie(a.carnet.current, p, a.copies.current);
+      if (p.mode === 'service' && bilan.etoiles > 0) bruit.reussite(bilan.etoiles);
+      else bruit.finir();
+      a.carnet.current = bilan.carnet;
+      majCarnet(bilan.carnet);
+      setFin({ partie: p, suivantOuvert: bilan.suivantOuvert });
+    },
+    [a, majCarnet],
+  );
+
+  // La boucle. Un seul effet, monté une fois : tout ce qui change passe par l'atelier.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const conteneur = conteneurRef.current;
+    if (!canvas || !conteneur) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let image = 0;
+    let dernier = performance.now();
+
+    const tour = (maintenant: number) => {
+      const dt = Math.min(0.12, Math.max(0, (maintenant - dernier) / 1000));
+      dernier = maintenant;
+      tempsRef.current += dt;
+      const r = a.reglages.current;
+
+      if (!a.pause.current && !a.finie.current) {
+        const retour = jouer(a.partie.current, dt);
+        a.partie.current = retour.partie;
+        for (const livraison of retour.livraisons) encaisser(a, livraison);
+        for (const f of retour.franchissements) prelever(a, f);
+        if (retour.viesPerdues > 0) bruit.perdreUneVie();
+        if (retour.nouveauPalier) bruit.monterDePalier();
+        const auFour = pieceAuPoste(a.partie.current.chaine, 'four', (p: Piece) => p.defourneA !== null);
+        if (auFour && !r.calme && Math.random() < 0.25) souffler(a, 'vapeur', auFour.x, 1, 0.35);
+        if (retour.vientDeFinir) terminer(retour.partie);
+        else if (tempsRef.current - derniereEcritureRef.current >= CADENCE_REPRISE) {
+          derniereEcritureRef.current = tempsRef.current;
+          ecrireReprise(a.partie.current);
+        }
+      }
+
+      for (const effet of a.effets.current) effet.age += dt;
+      a.effets.current = a.effets.current.filter((e) => e.age < e.duree);
+      if (a.verdict.current) {
+        a.verdict.current.age += dt / DUREE_VERDICT;
+        if (a.verdict.current.age >= 1) a.verdict.current = null;
+      }
+      a.nuee.avancer(dt);
+      a.secousse.avancer(dt);
+
+      const dim = ajuster(canvas, ctx, conteneur.clientWidth, conteneur.clientHeight);
+      a.dim.current = { largeur: dim.largeur, hauteur: dim.hauteur };
+
+      const v = calculerLaVue({
+        partie: a.partie.current,
+        vitrine: a.vitrine.current,
+        verdict: a.verdict.current,
+        etroit: etroitRef.current,
+        motifs: r.motifs,
+      });
+      dessinerScene(
+        ctx,
+        {
+          chaine: a.partie.current.chaine,
+          vue: v,
+          effets: a.effets.current,
+          vitrine: a.vitrine.current,
+          temps: tempsRef.current,
+          calme: r.calme,
+          motifs: r.motifs,
+          nuee: a.nuee,
+          secousse: a.secousse,
+        },
+        dim.largeur,
+        dim.hauteur,
+      );
+
+      const p = a.partie.current;
+      const signature = `${signatureDeLaVue(v)}|${p.score}|${p.vies}|${p.livrees}`;
+      if (signature !== signatureRef.current) {
+        signatureRef.current = signature;
+        setInstantane({ partie: p, vue: v });
+        onEtat?.(p);
+      }
+      image = requestAnimationFrame(tour);
+    };
+    image = requestAnimationFrame(tour);
+    return () => cancelAnimationFrame(image);
+  }, [a, onEtat, terminer]);
+
+  useSon(props.reglages);
+
+  const mettreEnPause = useCallback(
+    (oui: boolean) => {
+      if (a.finie.current) return;
+      a.pause.current = oui;
+      setPause(oui);
+    },
+    [a],
+  );
+
+  // La largeur décide du mode étroit ; un onglet caché met en pause.
+  useEffect(() => {
+    const surTaille = () => {
+      etroitRef.current = estEtroit();
+      signatureRef.current = '';
+    };
+    const surVisibilite = () => {
+      if (document.hidden) mettreEnPause(true);
+    };
+    window.addEventListener('resize', surTaille);
+    document.addEventListener('visibilitychange', surVisibilite);
+    return () => {
+      window.removeEventListener('resize', surTaille);
+      document.removeEventListener('visibilitychange', surVisibilite);
+    };
+  }, [mettreEnPause]);
+
+  const actions = useMemo(() => fabriquerActions(a), [a]);
+  const jeter = useCallback(() => jeterLeGateau(a), [a]);
+
+  useEffect(() => {
+    const surTouche = (e: KeyboardEvent) => {
+      const c = commandeDuClavier(e, a.partie.current.chaine.palier, a.partie.current.chaine.reglages);
+      if (!c) return;
+      e.preventDefault();
+      if (c.type === 'fermer') {
+        if (a.pause.current && !reprise) mettreEnPause(false);
+      } else if (c.type === 'pause') mettreEnPause(!a.pause.current);
+      else if (c.type === 'jeter') jeter();
+      else executer(c, actions);
+    };
+    window.addEventListener('keydown', surTouche);
+    return () => window.removeEventListener('keydown', surTouche);
+  }, [a, actions, jeter, mettreEnPause, reprise]);
+
+  const relancer = (depuis?: Partie) => {
+    a.partie.current = depuis ?? neuve();
+    a.effets.current = [];
+    a.verdict.current = null;
+    a.vitrine.current = [];
+    a.nuee.vider();
+    a.secousse.vider();
+    a.copies.current = 0;
+    a.finie.current = false;
+    a.pause.current = false;
+    derniereEcritureRef.current = tempsRef.current;
+    if (!depuis) effacerReprise();
+    setReprise(null);
+    setFin(null);
+    setPause(false);
+    signatureRef.current = '';
+    if (props.reglages.son) demarrerMusique();
+  };
+
+  const quitter = () => {
+    majCarnet(a.carnet.current);
+    aller({ nom: 'accueil' });
+  };
+
+  const { partie, vue } = instantane;
+  return (
+    <div className="service">
+      <File
+        vue={vue}
+        onJeter={jeter}
+        onPause={() => mettreEnPause(true)}
+        score={partie.score}
+        vies={partie.vies}
+        reste={resteAServir(partie)}
+        motifs={props.reglages.motifs}
+      />
+      <div className="tapis" data-testid="tapis" ref={conteneurRef}>
+        <canvas ref={canvasRef} role="img" aria-label="Le tapis" />
+        {vue.verdict && <VerdictLivraison verdict={vue.verdict} motifs={props.reglages.motifs} />}
+      </div>
+      <Pupitre vue={vue} actions={actions} />
+
+      {reprise && !fin && (
+        <Reprise partie={reprise} onReprendre={() => relancer(reprise)} onRepartir={() => relancer()} />
+      )}
+      {pause && !fin && !reprise && (
+        <Pause
+          partie={partie}
+          reglages={props.reglages}
+          majReglages={props.majReglages}
+          onReprendre={() => mettreEnPause(false)}
+          onRecommencer={() => relancer()}
+          onQuitter={quitter}
+        />
+      )}
+      {fin && (
+        <Fin
+          partie={fin.partie}
+          carnet={a.carnet.current}
+          copies={a.copies.current}
+          suivantOuvert={fin.suivantOuvert}
+          onRejouer={() => relancer()}
+          onQuitter={quitter}
+          aller={aller}
+        />
+      )}
+    </div>
+  );
+}

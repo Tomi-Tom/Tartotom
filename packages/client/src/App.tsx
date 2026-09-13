@@ -16,11 +16,12 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Carnet } from '@tartotom/engine';
 import { carnetVide, serviceJouable } from '@tartotom/engine';
 import type { Ecran } from './ecrans';
-import { depuisAdresse, estUnJeu, versAdresse } from './ecrans';
+import { depuisAdresse, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
 import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
 import { Reglages } from './composants/Reglages';
+import { Service } from './composants/Service';
 import type { ReglagesJoueur } from './stockage';
 import {
   chargerCarnet,
@@ -80,14 +81,47 @@ export function App() {
     <>
       <div className="fond" aria-hidden="true" />
       {ecranPermis.nom === 'accueil' && <Accueil carnet={carnet} reglages={reglages} aller={aller} />}
-      {/* Provisoire (tâche 1.12) : la partie 3 rebâtit l'écran de service, la
-          carte des services et la répétition. `majCarnet` attend ce jour-là. */}
-      {(estUnJeu(ecranPermis) ||
-        ecranPermis.nom === 'services' ||
-        ecranPermis.nom === 'repetition') && (
+      {ecranPermis.nom === 'service' && (
+        <Service
+          key={`service-${ecranPermis.numero}`}
+          mode="service"
+          numeroService={ecranPermis.numero}
+          carnet={carnet}
+          majCarnet={majCarnet}
+          reglages={reglages}
+          majReglages={majReglages}
+          aller={aller}
+        />
+      )}
+      {ecranPermis.nom === 'nuit' && (
+        <Service
+          key="nuit"
+          mode="nuit"
+          carnet={carnet}
+          majCarnet={majCarnet}
+          reglages={reglages}
+          majReglages={majReglages}
+          aller={aller}
+        />
+      )}
+      {ecranPermis.nom === 'defi' && (
+        <Service
+          key={`defi-${versAdresse(ecranPermis)}`}
+          mode="defi"
+          cible={ecranPermis.cible}
+          carnet={carnet}
+          majCarnet={majCarnet}
+          reglages={reglages}
+          majReglages={majReglages}
+          aller={aller}
+        />
+      )}
+      {/* Provisoire : la carte des services (tâche 3.6) et la répétition
+          (partie 7) sont encore à bâtir. */}
+      {(ecranPermis.nom === 'services' || ecranPermis.nom === 'repetition') && (
         <div className="page">
           <h2>En travaux</h2>
-          <p>L’écran de service est reconstruit par la partie 3 du plan.</p>
+          <p>Cet écran est reconstruit par la suite du plan.</p>
           <button type="button" className="bouton" onClick={() => aller({ nom: 'accueil' })}>
             L’accueil
           </button>

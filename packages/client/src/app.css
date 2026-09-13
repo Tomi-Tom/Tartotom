@@ -2321,3 +2321,26 @@ button {
   font-style: italic;
   color: var(--encre-douce);
 }
+
+/* ──────────────────────────────────────────────────────────── le tapis ── */
+
+/*
+ * La bande du milieu : 48 dvh, pleine largeur, et le verdict de livraison s'y
+ * ancre en absolu. Le canvas prend toute la bande ; sa taille en pixels suit
+ * celle de la bande à chaque image (`ajuster`).
+ */
+.tapis {
+  position: relative;
+  flex: 1 1 48dvh;
+  min-height: 0;
+  border-radius: var(--rayon);
+  overflow: hidden;
+  box-shadow: var(--filet-bois);
+  background: var(--creme-sombre);
+}
+
+.tapis canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

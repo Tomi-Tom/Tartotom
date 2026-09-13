@@ -508,3 +508,47 @@ export function vue(etat: EtatVue): Vue {
     aJeter: aJeterDe(partie),
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* La signature                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Ce qui, en changeant, justifie de refaire le DOM.
+ *
+ * La vue est recalculée à chaque image ; React ne l'est que lorsque cette
+ * signature change. Elle est **calculée sur la vue**, pas sur l'état : c'est ce
+ * qui la rend honnête par construction — tout ce que l'écran affiche en vient,
+ * donc rien de ce que l'écran affiche ne peut changer sans qu'elle change.
+ * (v1 signait l'état, oubliait les occupations, et le jeu était injouable avec
+ * un moteur parfait.)
+ *
+ * L'échéance est arrondie au quart de seconde : une jauge qui avance par
+ * quarts se lit, et cela coûte quatre rendus par seconde au lieu de soixante.
+ */
+export function signatureDeLaVue(v: Vue): string {
+  const file = v.file
+    .map(
+      (c) =>
+        `${c.pieceId}:${c.lignes.map((l) => l.etat[0]).join('')}:${c.compromis ? 1 : 0}:${Math.round(c.patience * 20)}`,
+    )
+    .join(';');
+  const groupes = v.groupes
+    .map(
+      (g) =>
+        `${g.poste}:${g.boutons.map((b) => (b.vivant ? 'v' : '-') + (b.actif ? 'a' : '-')).join('')}:${
+          g.echeance === null ? '-' : Math.round(g.echeance * 4)
+        }:${g.urgent ? 'u' : '-'}:${g.valeur ?? ''}:${g.etat}:${g.remede ? g.remede.voulu : ''}`,
+    )
+    .join(';');
+  const verdict = v.verdict ? `${v.verdict.nom}:${Math.round(v.verdict.age * 10)}` : '';
+  return [
+    file,
+    groupes,
+    v.conseille,
+    v.etroit ? 'e' : '-',
+    verdict,
+    v.vitrine.length,
+    v.aJeter ? `${v.aJeter.pieceId}:${v.aJeter.compromis ? 1 : 0}` : '',
+  ].join('|');
+}

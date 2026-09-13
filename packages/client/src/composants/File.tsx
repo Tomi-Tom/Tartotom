@@ -22,6 +22,8 @@ import { VisageClient } from './VisageClient';
 interface Props {
   vue: Vue;
   onJeter: () => void;
+  /** Le bouton de pause vit dans la bande des compteurs : il n'y a que trois bandes. */
+  onPause?: () => void;
   score: number;
   /** Les bougies encore allumées : les clients qu'on peut encore fâcher. */
   vies: number;
@@ -46,7 +48,7 @@ function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`;
 }
 
-export function File({ vue, onJeter, score, vies, reste, motifs = false }: Props) {
+export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false }: Props) {
   const aJeter = vue.aJeter;
   return (
     <header className="file">
@@ -64,6 +66,11 @@ export function File({ vue, onJeter, score, vies, reste, motifs = false }: Props
         <span className="file-reste" aria-label={`${pluriel(reste, 'client')} à servir`}>
           {reste}
         </span>
+        {onPause && (
+          <button type="button" className="bouton-icone" onClick={onPause} aria-label="Pause">
+            <span aria-hidden="true">❚❚</span>
+          </button>
+        )}
         <button
           type="button"
           className={`bouton-jeter${aJeter?.compromis ? ' bouton-jeter--perdu' : ''}${aJeter ? '' : ' bouton-jeter--eteint'}`}

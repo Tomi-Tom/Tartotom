@@ -17,7 +17,7 @@ export const IDENTIFIANT = 'TBP-011';
 export function LienHub({ discret = false, id }: { discret?: boolean; id?: string }) {
   return (
     <a
-      className="lien-hub"
+      className="lien-arcade"
       href={id ? `https://arcade.tombp.fr/#${id}` : 'https://arcade.tombp.fr'}
       style={discret ? { opacity: 0.8 } : undefined}
     >

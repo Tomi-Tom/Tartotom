@@ -297,7 +297,7 @@ button {
   box-shadow: none;
 }
 
-.lien-hub {
+.lien-arcade {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -314,7 +314,7 @@ button {
 }
 
 @media (hover: hover) {
-  .lien-hub:hover {
+  .lien-arcade:hover {
     color: var(--craie);
     box-shadow: inset 0 0 0 1px var(--laiton);
   }
@@ -1982,7 +1982,7 @@ button {
   flex: 0 0 auto;
 }
 
-.onglet {
+.onglet-poste {
   flex: 1 1 0;
   min-width: 0;
   min-height: var(--cible);
@@ -1999,13 +1999,13 @@ button {
   touch-action: manipulation;
 }
 
-.onglet[aria-selected='true'] {
+.onglet-poste[aria-selected='true'] {
   background: var(--creme);
   color: var(--encre);
   box-shadow: var(--filet), 0 0 0 2px var(--laiton);
 }
 
-.onglet--urgent {
+.onglet-poste--urgent {
   color: var(--alarme);
 }
 
@@ -2114,11 +2114,19 @@ button {
   min-height: 0;
 }
 
-.cran,
-.action {
+/* Chaque classe de commande déclare sa hauteur sur sa règle de base : c'est là que `check-cibles` la lit. */
+.molette-cran {
+  min-height: var(--cible);
+}
+
+.bouton-action {
+  min-height: var(--cible);
+}
+
+.molette-cran,
+.bouton-action {
   flex: 1 1 0;
   min-width: 0;
-  min-height: var(--cible);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2137,13 +2145,13 @@ button {
   touch-action: manipulation;
 }
 
-.cran:active,
-.action:active {
+.molette-cran:active,
+.bouton-action:active {
   transform: translateY(2px);
   box-shadow: inset 0 0 0 1px rgba(42, 33, 28, 0.12);
 }
 
-.cran[aria-pressed='true'] {
+.molette-cran[aria-pressed='true'] {
   background: var(--creme);
   box-shadow: 0 0 0 2px var(--laiton), inset 0 0 0 1px rgba(42, 33, 28, 0.12),
     0 2px 0 var(--laiton-sombre);
@@ -2157,7 +2165,7 @@ button {
 }
 
 /* Un bouton d'action allumé est en laiton : c'est le seul qui appelle le doigt. */
-.action:not([disabled]) {
+.bouton-action:not([disabled]) {
   font-family: var(--titre);
   font-size: 0.86rem;
   background: linear-gradient(180deg, #e0bd45, var(--laiton));
@@ -2165,13 +2173,13 @@ button {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 0 var(--laiton-sombre);
 }
 
-.action--posee:not([disabled]) {
+.bouton-action--posee:not([disabled]) {
   box-shadow: 0 0 0 2px var(--ok-sombre), inset 0 1px 0 rgba(255, 255, 255, 0.5),
     0 3px 0 var(--laiton-sombre);
 }
 
 /* Éteint : le texte reste lisible, le filet disparaît. */
-.action[disabled] {
+.bouton-action[disabled] {
   cursor: not-allowed;
   color: var(--encre-douce);
   background: var(--creme-sombre);

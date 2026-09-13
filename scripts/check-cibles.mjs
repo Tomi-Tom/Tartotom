@@ -32,22 +32,26 @@ const MINIMUM = 44;
  * plus tard — sinon le contrôle passe au vert en ne regardant rien, ce qui est
  * la seule façon dont il puisse nuire.
  *
- * (`.onglet` a été retiré le jour où le guichet unique a disparu : plus aucun
- * composant ne l'émettait, et le script signalait à juste titre son absence.)
+ * (Les sélecteurs suivent les noms de classe, jamais l'inverse : la liste a
+ * été refaite à la tâche 3.8 de la refonte, quand `.molette`, `.choix` du
+ * pupitre et `.service-tete` ont disparu du JSX avec les écrans de v1.)
  */
 const CIBLES = [
   '.bouton',
-  '.lien-hub',
+  '.lien-arcade',
   '.bouton-icone',
-  '.molette',
-  '.molette-fermer',
-  '.choix',
+  '.molette-cran',
+  '.bouton-action',
+  '.onglet-poste',
   '.champ-code',
   '.code-partage code',
   '.bouton-jeter',
   '.bascule',
-  '.service-tete',
+  '.service-vignette',
   '.curseur',
+  // L'atelier garde ses `.choix` jusqu'à son rhabillage (tâche 6.2) : tant
+  // qu'ils sont dans le JSX, ils se mesurent.
+  '.choix',
 ];
 
 const source = readFileSync(CSS, 'utf8');

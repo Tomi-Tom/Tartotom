@@ -59,7 +59,7 @@ function Molette({ groupe, onCran }: { groupe: GroupeVue; onCran: (cle: string) 
         <button
           key={b.cle}
           type="button"
-          className="cran"
+          className="molette-cran"
           aria-pressed={b.actif}
           onClick={() => onCran(b.cle)}
         >
@@ -79,7 +79,7 @@ function Boutons({ groupe, onPresser }: { groupe: GroupeVue; onPresser: (cle: st
         <button
           key={b.cle}
           type="button"
-          className={`action${b.actif ? ' action--posee' : ''}`}
+          className={`bouton-action${b.actif ? ' bouton-action--posee' : ''}`}
           disabled={!b.vivant}
           {...(groupe.poste === 'decor' ? { 'aria-pressed': b.actif } : {})}
           onClick={() => onPresser(b.cle)}
@@ -190,7 +190,7 @@ export function Pupitre({ vue, actions }: Props) {
               key={o.poste}
               type="button"
               role="tab"
-              className={`onglet${o.urgent ? ' onglet--urgent' : ''}`}
+              className={`onglet-poste${o.urgent ? ' onglet-poste--urgent' : ''}`}
               aria-selected={o.poste === courant}
               onClick={() => setForce({ poste: o.poste, pieceId: tete })}
             >

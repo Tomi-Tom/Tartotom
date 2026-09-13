@@ -103,7 +103,6 @@ export function Service(props: Props) {
   // L'atelier : tout ce que la boucle lit et écrit, hors de React.
   const a = useRef<Atelier>(atelierNeuf(props.depart ?? neuve(), props.carnet, props.reglages)).current;
   a.reglages.current = props.reglages;
-  const tempsRef = useRef(0);
   const derniereEcritureRef = useRef(0);
   const etroitRef = useRef(estEtroit());
   const signatureRef = useRef('');
@@ -149,7 +148,6 @@ export function Service(props: Props) {
     const tour = (maintenant: number) => {
       const dt = Math.min(0.12, Math.max(0, (maintenant - dernier) / 1000));
       dernier = maintenant;
-      tempsRef.current += dt;
       const r = a.reglages.current;
 
       if (!a.pause.current && !a.finie.current) {
@@ -166,8 +164,8 @@ export function Service(props: Props) {
         const auFour = pieceAuPoste(a.partie.current.chaine, 'four', (p: Piece) => p.defourneA !== null);
         if (auFour && !r.calme && Math.random() < 0.25) souffler(a, 'vapeur', auFour.x, 1, 0.35);
         if (retour.vientDeFinir) terminer(retour.partie);
-        else if (tempsRef.current - derniereEcritureRef.current >= CADENCE_REPRISE) {
-          derniereEcritureRef.current = tempsRef.current;
+        else if (a.temps.current - derniereEcritureRef.current >= CADENCE_REPRISE) {
+          derniereEcritureRef.current = a.temps.current;
           ecrireReprise(a.partie.current);
         }
       }
@@ -199,7 +197,8 @@ export function Service(props: Props) {
           vue: v,
           effets: a.effets.current,
           vitrine: a.vitrine.current,
-          temps: tempsRef.current,
+          entrees: a.entrees.current,
+          temps: a.temps.current,
           calme: r.calme,
           motifs: r.motifs,
           nuee: a.nuee,
@@ -276,12 +275,13 @@ export function Service(props: Props) {
     a.effets.current = [];
     a.verdict.current = null;
     a.vitrine.current = [];
+    a.entrees.current = [];
     a.nuee.vider();
     a.secousse.vider();
     a.copies.current = 0;
     a.finie.current = false;
     a.pause.current = false;
-    derniereEcritureRef.current = tempsRef.current;
+    derniereEcritureRef.current = a.temps.current;
     if (!depuis) effacerReprise();
     setReprise(null);
     setFin(null);

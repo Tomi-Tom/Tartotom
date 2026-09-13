@@ -58,6 +58,10 @@ export interface Atelier {
   obturateurs: Case<Obturateur[]>;
   verdict: Case<{ livraison: Livraison; age: number } | null>;
   vitrine: Case<Gateau[]>;
+  /** L'instant où chaque gâteau est entré en vitrine. */
+  entrees: Case<number[]>;
+  /** Le temps de l'atelier, en secondes depuis le montage. */
+  temps: Case<number>;
   copies: Case<number>;
   /** La composition de la dernière image : c'est là que les particules naissent. */
   plan: Case<Plan>;
@@ -79,6 +83,8 @@ export function atelierNeuf(partie: Partie, carnet: Carnet, reglages: ReglagesJo
     obturateurs: { current: [] },
     verdict: { current: null },
     vitrine: { current: [] },
+    entrees: { current: [] },
+    temps: { current: 0 },
     copies: { current: 0 },
     plan: { current: planifier(360, 300) },
     ancres: { current: {} },
@@ -89,6 +95,7 @@ export function atelierNeuf(partie: Partie, carnet: Carnet, reglages: ReglagesJo
 
 /** Tout ce qui vieillit d'une image à l'autre : les effets, l'obturateur, le verdict, les particules. */
 export function vieillir(a: Atelier, dt: number): void {
+  a.temps.current += dt;
   for (const effet of a.effets.current) effet.age += dt;
   a.effets.current = a.effets.current.filter((e) => e.age < e.duree);
   for (const o of a.obturateurs.current) o.age += dt;
@@ -167,8 +174,11 @@ export function encaisser(a: Atelier, livraison: Livraison): void {
     ...(recette ? { recette: recette.cle } : {}),
   });
   if (b.parfait) {
+    // Geste signature 6 : le gâteau vient se poser en vitrine, et y reste.
     a.copies.current += 1;
     a.vitrine.current = [...a.vitrine.current, livraison.piece.gateau];
+    a.entrees.current = [...a.entrees.current, a.temps.current];
+    bruit.poser();
   }
   a.verdict.current = { livraison, age: 0 };
   const couleur = b.parfait ? MAISON.ok : b.fache ? MAISON.alerte : MAISON.laiton;

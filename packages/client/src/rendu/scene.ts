@@ -37,6 +37,8 @@ export interface Scene {
   vue: Vue;
   effets: readonly Effet[];
   vitrine: readonly Gateau[];
+  /** L'instant d'entrée de chaque gâteau en vitrine, pour l'arc qui le pose. */
+  entrees?: readonly number[];
   temps: number;
   calme: boolean;
   motifs: boolean;
@@ -90,7 +92,7 @@ export function dessinerScene(ctx: CanvasRenderingContext2D, scene: Scene, L: nu
   });
 
   marquerCouche(ctx, 'vitrine');
-  dessinerVitrine(ctx, plan, scene.vitrine, scene.temps, scene.motifs);
+  dessinerVitrine(ctx, plan, scene.vitrine, scene.temps, scene.motifs, scene.entrees);
 
   marquerCouche(ctx, 'particules');
   nommer(ctx, 'particules');

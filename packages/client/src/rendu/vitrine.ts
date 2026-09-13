@@ -16,6 +16,10 @@ import { MAISON } from '@tartotom/engine';
 import { dessinerGateau } from './gateau';
 import { marquerGateau, nommer } from './marques';
 import type { Boite, Plan } from './plan';
+import { pointDeSortie } from './plan';
+
+/** Le temps qu'un gâteau met à venir se poser, en secondes. */
+export const DUREE_POSE = 0.42;
 
 /** Une case de l'étagère : où le gâteau numéro `i` se pose. */
 export function placeEnVitrine(plan: Plan, combien: number, i: number): Boite {
@@ -32,23 +36,49 @@ export function placeEnVitrine(plan: Plan, combien: number, i: number): Boite {
   return { x: v.x + marge + col * caseL, y: v.y + marge + rang * caseH, largeur: caseL, hauteur: caseH };
 }
 
+/**
+ * Geste signature 6 : le gâteau **vient** se poser. Un arc de 420 ms depuis
+ * le comptoir jusqu'à sa case, puis il n'en bouge plus jusqu'à la fin du
+ * service. Passé la durée, c'est la place définitive, exactement.
+ */
+export function placeAnimee(plan: Plan, combien: number, i: number, age: number): Boite {
+  const place = placeEnVitrine(plan, combien, i);
+  if (age >= DUREE_POSE) return place;
+  const t = Math.max(0, age) / DUREE_POSE;
+  const doux = 1 - (1 - t) * (1 - t);
+  const depart = pointDeSortie(plan);
+  const x0 = depart.x - place.largeur / 2;
+  const y0 = depart.y - place.hauteur / 2;
+  const levee = Math.sin(t * Math.PI) * plan.gateauH * 0.5;
+  return {
+    x: x0 + (place.x - x0) * doux,
+    y: y0 + (place.y - y0) * doux - levee,
+    largeur: place.largeur,
+    hauteur: place.hauteur,
+  };
+}
+
 export function dessinerVitrine(
   ctx: CanvasRenderingContext2D,
   plan: Plan,
   gateaux: readonly Gateau[],
   temps: number,
   motifs = false,
+  /** L'instant d'entrée de chaque gâteau, pour l'arc qui le pose. Sans lui, tout est posé. */
+  entrees?: readonly number[],
 ): void {
   const v = plan.vitrine;
   nommer(ctx, 'vitrine');
   ctx.fillStyle = 'rgba(46, 36, 32, 0.08)';
   ctx.fillRect(v.x, v.y, v.largeur, v.hauteur);
-  void temps;
 
   const rangees = new Set<number>();
   gateaux.forEach((g, i) => {
-    const place = placeEnVitrine(plan, gateaux.length, i);
-    rangees.add(place.y + place.hauteur);
+    const entree = entrees?.[i];
+    const age = entree === undefined ? DUREE_POSE : temps - entree;
+    const definitive = placeEnVitrine(plan, gateaux.length, i);
+    const place = placeAnimee(plan, gateaux.length, i, age);
+    rangees.add(definitive.y + definitive.hauteur);
     nommer(ctx, `parfait:${i}`);
     marquerGateau(ctx, place.x, place.y);
     dessinerGateau(

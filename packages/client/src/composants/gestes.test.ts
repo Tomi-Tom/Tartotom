@@ -1,9 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAISON, carnetVide, jouer } from '@tartotom/engine';
-import type { Franchissement, Partie } from '@tartotom/engine';
+import { MAISON, carnetVide, jouer, noter } from '@tartotom/engine';
+import type { Franchissement, Gateau, Livraison, Partie } from '@tartotom/engine';
+import * as bruit from '../audio/bruitages';
 import { REGLAGES_PAR_DEFAUT } from '../stockage';
-import { partieAuPoste } from '../test/fixtures';
-import { DUREE_OBTURATEUR, atelierNeuf, obturateurs, prelever, vieillir } from './gestes';
+import { partieAu, partieAuPoste } from '../test/fixtures';
+import { DUREE_OBTURATEUR, atelierNeuf, encaisser, obturateurs, prelever, vieillir } from './gestes';
+
+vi.mock('../audio/bruitages', async (importer) => {
+  const vrai = await importer<typeof import('../audio/bruitages')>();
+  return { ...vrai, poser: vi.fn() };
+});
+
+/** Une livraison fabriquée à la main : parfaite, ou ratée au point de fâcher. */
+function livraisonDe(partie: Partie, parfaite: boolean): Livraison {
+  const piece = partie.chaine.pieces[0]!;
+  const commande = piece.commande.gateau;
+  const gateau: Gateau = parfaite
+    ? commande
+    : { ...commande, forme: commande.forme === 'rond' ? 'coeur' : 'rond', couches: [], cuisson: 'brule' };
+  return { piece: { ...piece, gateau }, bulletin: noter(piece.commande, gateau) };
+}
 
 /** Le premier franchissement d'un service : le moule est prélevé. */
 function premierFranchissement(): { partie: Partie; f: Franchissement } {
@@ -44,5 +60,22 @@ describe('les gestes — le prélèvement', () => {
     prelever(a, muet);
     expect(a.effets.current).toHaveLength(0);
     expect(vi.fn()).not.toHaveBeenCalled();
+  });
+
+});
+
+describe('les gestes — la livraison', () => {
+  it('pose un gâteau parfait en vitrine, avec son heure d’entrée et le tintement', () => {
+    const poser = vi.mocked(bruit.poser);
+    poser.mockClear();
+    const partie = partieAu(1, 4, 10);
+    const a = atelierNeuf(partie, carnetVide(), REGLAGES_PAR_DEFAUT);
+    vieillir(a, 12.5);
+    const l = livraisonDe(partie, true);
+    expect(l.bulletin.parfait).toBe(true);
+    encaisser(a, l);
+    expect(a.vitrine.current).toHaveLength(1);
+    expect(a.entrees.current).toEqual([12.5]);
+    expect(poser).toHaveBeenCalledTimes(1);
   });
 });

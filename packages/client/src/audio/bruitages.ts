@@ -252,3 +252,12 @@ export function clac(): void {
   jouerSouffle({ quand: chute, duree: 0.06, volume: 0.13, de: 2400, vers: 2200, q: 3.2 });
   jouerNotes([{ hz: 140, quand: chute, duree: 0.07, volume: 0.1, forme: 'square' }]);
 }
+
+/** Le gâteau posé sur l'étagère de la vitrine : un tintement de porcelaine. */
+export function poser(): void {
+  jouerNotes([
+    { hz: 2640, quand: 0, duree: 0.16, volume: 0.06, forme: 'sine' },
+    { hz: 3960, quand: 0.01, duree: 0.1, volume: 0.03, forme: 'sine' },
+  ]);
+  jouerSouffle({ quand: 0, duree: 0.04, volume: 0.04, de: 5200, vers: 3800, q: 2.5 });
+}

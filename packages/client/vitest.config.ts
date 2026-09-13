@@ -22,6 +22,10 @@ export default defineConfig({
   test: {
     globals: false,
     restoreMocks: true,
+    // Sans cela, Vitest remplace toute feuille importée par une chaîne vide —
+    // `app.css?raw` compris. Les tests qui lisent la feuille (les étoiles en
+    // laiton de vitrine, le défilement du trottoir) ont besoin de son texte.
+    css: true,
     projects: [
       {
         extends: true,

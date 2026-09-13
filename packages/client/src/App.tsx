@@ -20,6 +20,7 @@ import { depuisAdresse, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
 import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
+import { CarteDesServices } from './composants/CarteDesServices';
 import { Reglages } from './composants/Reglages';
 import { Service } from './composants/Service';
 import type { ReglagesJoueur } from './stockage';
@@ -116,12 +117,12 @@ export function App() {
           aller={aller}
         />
       )}
-      {/* Provisoire : la carte des services (tâche 3.6) et la répétition
-          (partie 7) sont encore à bâtir. */}
-      {(ecranPermis.nom === 'services' || ecranPermis.nom === 'repetition') && (
+      {ecranPermis.nom === 'services' && <CarteDesServices carnet={carnet} aller={aller} />}
+      {/* Provisoire : la répétition est bâtie par la partie 7. */}
+      {ecranPermis.nom === 'repetition' && (
         <div className="page">
           <h2>En travaux</h2>
-          <p>Cet écran est reconstruit par la suite du plan.</p>
+          <p>La répétition est reconstruite par la partie 7 du plan.</p>
           <button type="button" className="bouton" onClick={() => aller({ nom: 'accueil' })}>
             L’accueil
           </button>

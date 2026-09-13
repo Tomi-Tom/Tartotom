@@ -1124,7 +1124,7 @@ button {
 }
 
 .etoile--acquise {
-  color: var(--laiton);
+  color: var(--laiton-vitrine);
   animation: etoile-tombe 0.42s cubic-bezier(0.2, 1.6, 0.4, 1);
   text-shadow: 0 0 14px rgba(201, 162, 39, 0.55);
 }
@@ -1145,10 +1145,16 @@ button {
 }
 
 .etoiles-petites {
-  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 1px;
   font-size: 0.95rem;
-  letter-spacing: 1px;
-  color: var(--laiton);
+  line-height: 1;
+  color: rgba(42, 33, 28, 0.22);
+}
+
+.etoile-petite.etoile--acquise {
+  animation: none;
+  text-shadow: none;
 }
 
 .objectifs {
@@ -1206,43 +1212,61 @@ button {
 
 /* ─────────────────────────────────────────────────────── services ──── */
 
-.grille-services {
-  display: grid;
+/*
+ * Dix vignettes en file sur le trottoir, pas une grille : la file se lit comme
+ * le tapis et dit la progression sans un mot. Elle défile **dans son
+ * conteneur**, jamais dans le corps de page.
+ */
+.trottoir {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0 10px;
+  display: flex;
   gap: 8px;
-  margin-bottom: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
-@media (min-width: 760px) {
-  .grille-services {
-    grid-template-columns: 1fr 1fr;
-  }
+.trottoir li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
 }
 
-.service-carte {
-  overflow: hidden;
+.service-vignette {
+  width: 200px;
+  min-height: var(--cible);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--rayon);
+  background: var(--creme);
+  color: var(--encre);
+  box-shadow: var(--emaille);
+  text-align: left;
+  touch-action: manipulation;
 }
 
-.service-carte--fermee {
+.service-vignette--choisie {
+  box-shadow: var(--filet), 0 0 0 2px var(--laiton), var(--relief), 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.service-vignette--fermee {
   background: var(--noyer-clair);
   color: var(--craie-douce);
   box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.16);
 }
 
-.service-carte--parfaite {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 2px var(--laiton), var(--relief),
-    0 10px 22px rgba(0, 0, 0, 0.35);
+.service-vignette--parfaite .service-numero {
+  background: var(--laiton-vitrine);
+  color: var(--creme-vive);
 }
 
-.service-tete {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 62px;
-  padding: 10px 12px;
-  text-align: left;
-  color: inherit;
-  touch-action: manipulation;
+.service-vignette--nuit {
+  background: linear-gradient(120deg, var(--ok-sombre), var(--noyer-clair));
+  color: var(--craie);
 }
 
 .service-numero {
@@ -1260,15 +1284,10 @@ button {
   box-shadow: inset 0 0 0 1px rgba(42, 33, 28, 0.18);
 }
 
-.service-carte--fermee .service-numero {
+.service-vignette--fermee .service-numero {
   background: var(--noyer);
   color: var(--craie-douce);
   box-shadow: inset 0 0 0 1px rgba(201, 162, 39, 0.2);
-}
-
-.service-carte--parfaite .service-numero {
-  background: var(--laiton);
-  color: #2a2008;
 }
 
 .service-titre {
@@ -1292,12 +1311,13 @@ button {
   color: var(--encre-douce);
 }
 
-.service-carte--fermee .service-titre em {
-  color: var(--craie-douce);
+.service-vignette--fermee .service-titre em,
+.service-vignette--nuit .service-titre em {
+  color: inherit;
+  opacity: 0.85;
 }
 
 .service-detail {
-  padding: 0 12px 12px;
   display: grid;
   gap: 8px;
 }
@@ -1308,17 +1328,7 @@ button {
   color: var(--encre-douce);
 }
 
-.service-nuit {
-  background: linear-gradient(120deg, var(--ok-sombre), var(--noyer-clair));
-  color: var(--craie);
-}
-
-.service-nuit .service-titre em,
-.service-nuit .service-technique {
-  color: var(--craie-douce);
-}
-
-/* ───────────────────────────────────────────────────────── carnet ──── */
+/* ─────────────────────────────────────────────────────────── carnet ──── */
 
 .grille-carnet {
   display: grid;

@@ -193,6 +193,25 @@
   --texte: 'Instrument Sans', system-ui, -apple-system, sans-serif;
   --chiffres: 'DM Mono', ui-monospace, Menlo, monospace;
 
+  /*
+   * Les quatre variables de `@tombp/arcade`.
+   *
+   * C'est tout ce que le cadre commun demande, et c'est ce qui fait qu'il
+   * porte la couleur de Tartotom et non celle du hub : le lien de retour, le
+   * bouton de son, le rideau et l'écran de fin se peignent avec le noyer, la
+   * crème et le laiton de cette feuille, sans qu'aucun composant du paquet
+   * n'écrive une couleur.
+   *
+   * L'accent est le laiton du meuble : les écrans du paquet sont montés sur le
+   * noyer, et c'est là que le laiton tient ses 6,9:1. La cinquième variable dit
+   * ce qu'on écrit **sur** cet accent — le bouton REJOUER de l'écran de fin.
+   */
+  --arcade-encre: var(--craie);
+  --arcade-fond: var(--noyer);
+  --arcade-trait: var(--laiton-sombre);
+  --arcade-accent: var(--laiton);
+  --arcade-fond-sur-accent: var(--nuit);
+
   color-scheme: dark;
 }
 
@@ -2595,54 +2614,6 @@ button {
 }
 
 
-/*
- * Le rideau de fer — la transition d'écran de la collection.
- *
- * Une plaque de noyer descend du haut, l'écran change derrière elle, elle
- * remonte. 320 ms chaque moitié : au-dessous on ne la voit pas, au-dessus on
- * l'attend. La durée est posée en ligne par le composant, pour qu'un test
- * puisse l'affirmer sans lire cette feuille.
- *
- * En mode calme, le composant n'est pas monté du tout : rien à couper ici.
- */
-.rideau {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, var(--nuit) 0%, var(--noyer) 62%, var(--nuit) 100%),
-    var(--nuit);
-  border-bottom: 2px solid var(--laiton);
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  animation-fill-mode: both;
-}
-
-.rideau--fermeture {
-  animation-name: rideau-descend;
-}
-
-.rideau--ouverture {
-  animation-name: rideau-remonte;
-}
-
-@keyframes rideau-descend {
-  from {
-    transform: translateY(-100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes rideau-remonte {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-100%);
-  }
-}
 
 /*
  * Le pied de l'écran de fin : le retour à l'arcade, et le numéro de cartouche.
@@ -2685,4 +2656,21 @@ button {
   background: var(--alarme-sombre);
   color: var(--creme-vive);
   box-shadow: inset 0 0 0 1px var(--alarme), var(--relief);
+}
+
+
+/*
+ * Le pitch du dos de boîte.
+ *
+ * Long à dessein : c'est le texte qu'on lit avant de jouer, pas pendant. Il
+ * est mesuré en `ch` pour que la ligne reste lisible quel que soit l'écran —
+ * au-delà de soixante-dix signes, l'œil perd le début de la ligne suivante.
+ */
+.pitch {
+  max-width: 68ch;
+  margin: 0 auto;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--craie-douce);
+  text-align: left;
 }

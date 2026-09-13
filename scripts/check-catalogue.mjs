@@ -81,9 +81,24 @@ for (const fichier of contenu) {
   if (source.includes(RETOUR)) retourTrouve = true;
   const adresses = source.match(/https?:\/\/[a-z0-9.-]+/gi) ?? [];
   for (const adresse of new Set(adresses)) {
+    /*
+     * Le contrôle vise les **requêtes**, pas les liens.
+     *
+     * Depuis que le jeu lit son pitch dans `@tombp/arcade` (tâche 6.3), le
+     * catalogue des onze jeux voyage dans le paquet : leurs onze adresses
+     * `*.tombp.fr` y sont, plus la signature `www.tombp.fr` du pied de l'écran
+     * de fin. Ce sont des destinations écrites dans du texte, jamais des
+     * ressources chargées — et c'est précisément ce que le paquet vient
+     * apporter : le rack se rouvre sur la bonne cartouche.
+     *
+     * La famille `tombp.fr` entre donc dans la liste blanche, et le reste du
+     * monde en reste dehors : une image, une police ou un mouchard sur un
+     * autre domaine ferait toujours échouer ce contrôle.
+     */
+    const maison = /^https:\/\/([a-z0-9-]+\.)?tombp\.fr$/i.test(adresse);
     const permise =
       adresse.startsWith(RETOUR) ||
-      adresse.startsWith('https://tartotom.tombp.fr') ||
+      maison ||
       adresse.startsWith('http://www.w3.org') || // l'espace de noms SVG, qui n'est pas une requête
       adresse.startsWith('https://react.dev'); // React met ses pages d'erreur en dur dans ses messages
     if (!permise) {

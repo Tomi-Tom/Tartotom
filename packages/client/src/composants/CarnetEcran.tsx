@@ -14,9 +14,10 @@
 import { useMemo, useState } from 'react';
 import type { Carnet } from '@tartotom/engine';
 import { RECETTES, badges, decoder, nommer, petitNom } from '@tartotom/engine';
+import { LienArcade } from '@tombp/arcade';
+import { IDENTIFIANT } from '../cartouche';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
-import { LienHub } from './LienHub';
 import { VignetteGateau } from './VignetteGateau';
 
 interface Props {
@@ -48,7 +49,7 @@ export function CarnetEcran({ carnet, reglages, aller }: Props) {
           ← Accueil
         </button>
         <h2>Le carnet</h2>
-        <LienHub discret />
+        <LienArcade id={IDENTIFIANT} />
       </div>
 
       <div className="onglets-page" role="tablist" aria-label="Sections du carnet">

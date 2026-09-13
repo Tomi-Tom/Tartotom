@@ -7,28 +7,27 @@
  * à la pause ») : en plein service, il n'y a rien d'autre à faire que servir.
  */
 
+import { BoutonSon, LienArcade } from '@tombp/arcade';
 import type { Partie } from '@tartotom/engine';
 import { objectifsDe, palier } from '@tartotom/engine';
-import type { ReglagesJoueur } from '../stockage';
-import { LienHub } from './LienHub';
+import { IDENTIFIANT } from '../cartouche';
 
 interface Props {
   partie: Partie;
-  reglages: ReglagesJoueur;
-  majReglages: (r: ReglagesJoueur) => void;
   onReprendre: () => void;
   onRecommencer: () => void;
   onQuitter: () => void;
 }
 
-export function Pause({ partie, reglages, majReglages, onReprendre, onRecommencer, onQuitter }: Props) {
+export function Pause({ partie, onReprendre, onRecommencer, onQuitter }: Props) {
   const s = partie.service;
   const p = palier(partie.numeroPalier);
   return (
     <div className="voile" role="dialog" aria-modal="true" aria-label="Pause">
       <div className="panneau">
         <div className="barre" style={{ marginBottom: 6 }}>
-          <LienHub discret />
+          <LienArcade id={IDENTIFIANT} />
+          <BoutonSon curseur />
         </div>
         <h2>Pause</h2>
         <p>{s ? `Service ${s.numero} — ${s.titre}. ${s.devise}` : `${p.titre}. ${p.devise}`}</p>
@@ -58,16 +57,6 @@ export function Pause({ partie, reglages, majReglages, onReprendre, onRecommence
           <strong>M</strong> et <strong>L</strong> tournent les molettes, <strong>retour arrière</strong>{' '}
           jette le gâteau visé, <strong>P</strong> met en pause.
         </p>
-        <div className="panneau-actions">
-          <button
-            type="button"
-            className="bouton bouton--fantome"
-            aria-pressed={reglages.son}
-            onClick={() => majReglages({ ...reglages, son: !reglages.son })}
-          >
-            {reglages.son ? '🔊 Couper le son' : '🔇 Remettre le son'}
-          </button>
-        </div>
         <div className="panneau-actions">
           <button type="button" className="bouton bouton--principal" onClick={onReprendre}>
             Reprendre

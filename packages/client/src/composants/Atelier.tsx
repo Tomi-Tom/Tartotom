@@ -33,13 +33,14 @@ import {
   rangerDecors,
   teintesDe,
 } from '@tartotom/engine';
+import { LienArcade } from '@tombp/arcade';
+import { IDENTIFIANT } from '../cartouche';
 import type { Ecran } from '../ecrans';
 import { lienDeDefi } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
 import { ajuster } from '../rendu/echelle';
 import { dessinerApercu } from '../rendu/apercu';
 import { FormeIcone } from './FormeIcone';
-import { LienHub } from './LienHub';
 
 interface Props {
   depart?: Gateau;
@@ -156,7 +157,7 @@ export function Atelier({ depart, reglages, aller }: Props) {
           ← Accueil
         </button>
         <h2>L’atelier</h2>
-        <LienHub discret />
+        <LienArcade id={IDENTIFIANT} />
       </div>
 
       <div className="atelier">

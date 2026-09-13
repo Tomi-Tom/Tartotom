@@ -26,6 +26,17 @@ export default defineConfig({
     // `app.css?raw` compris. Les tests qui lisent la feuille (les étoiles en
     // laiton de vitrine, le défilement du trottoir) ont besoin de son texte.
     css: true,
+    /*
+     * `@tombp/arcade` est transformé par Vite, pas chargé par Node.
+     *
+     * Le paquet publie du JavaScript de modules dont les imports relatifs n'ont
+     * pas d'extension (`./fiches` et non `./fiches.js`) : le navigateur s'en
+     * arrange parce que Vite résout, Node non — et Vitest sort les dépendances
+     * du graphe par défaut. Les aligner ici plutôt que forker le paquet : le
+     * dépôt du hub est en lecture seule pour cette vague, et la construction du
+     * client, elle, passe déjà.
+     */
+    server: { deps: { inline: [/@tombp\/arcade/] } },
     projects: [
       {
         extends: true,

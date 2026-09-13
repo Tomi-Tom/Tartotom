@@ -14,11 +14,13 @@
  */
 
 import { useState } from 'react';
+import { useVolume } from '@tombp/arcade';
 import type { Carnet } from '@tartotom/engine';
 import { MOTIF_PARFUM, PARFUMS, nomParfum, teintesDe } from '@tartotom/engine';
+import { LienArcade } from '@tombp/arcade';
+import { IDENTIFIANT } from '../cartouche';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
-import { LienHub } from './LienHub';
 
 interface Props {
   reglages: ReglagesJoueur;
@@ -60,6 +62,17 @@ function Bascule({
 
 export function Reglages({ reglages, majReglages, carnet, effacerLeCarnet, aller }: Props) {
   const [confirmation, setConfirmation] = useState(false);
+  /*
+   * Le son est celui de la collection, pas celui de ce jeu.
+   *
+   * `useVolume()` tient la clé `tombp.volume`, partagée par les onze jeux et
+   * par le rack. Le réglage propre au jeu est gardé en miroir pour qu'un
+   * carnet déjà écrit ne mente pas, mais c'est la clé commune qui commande —
+   * un joueur qui coupe le son ici le coupe partout, et c'est ce qu'il
+   * demande.
+   */
+  const { volume, coupe, regler, basculer } = useVolume();
+  const pourCent = Math.round(volume * 100);
 
   return (
     <div className="page">
@@ -68,7 +81,7 @@ export function Reglages({ reglages, majReglages, carnet, effacerLeCarnet, aller
           ← Accueil
         </button>
         <h2>Réglages</h2>
-        <LienHub discret />
+        <LienArcade id={IDENTIFIANT} />
       </div>
 
       <div className="defile">
@@ -77,9 +90,12 @@ export function Reglages({ reglages, majReglages, carnet, effacerLeCarnet, aller
             <h3>Le son</h3>
             <Bascule
               titre="Musique et bruitages"
-              detail="Tout est synthétisé : aucun fichier n’est chargé."
-              actif={reglages.son}
-              onChange={(son) => majReglages({ ...reglages, son })}
+              detail="Tout est synthétisé : aucun fichier n’est chargé. Le réglage est celui de toute la collection."
+              actif={!coupe}
+              onChange={() => {
+                basculer();
+                majReglages({ ...reglages, son: coupe });
+              }}
             />
             <label className="curseur">
               <span>Volume</span>
@@ -87,11 +103,14 @@ export function Reglages({ reglages, majReglages, carnet, effacerLeCarnet, aller
                 type="range"
                 min={0}
                 max={100}
-                value={Math.round(reglages.volume * 100)}
-                disabled={!reglages.son}
-                onChange={(e) => majReglages({ ...reglages, volume: Number(e.target.value) / 100 })}
+                value={pourCent}
+                onChange={(e) => {
+                  const v = Number(e.target.value) / 100;
+                  regler(v);
+                  majReglages({ ...reglages, volume: v, son: v > 0 });
+                }}
               />
-              <span className="curseur-valeur">{Math.round(reglages.volume * 100)}</span>
+              <span className="curseur-valeur">{pourCent}</span>
             </label>
           </section>
 

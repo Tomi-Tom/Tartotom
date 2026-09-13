@@ -307,7 +307,9 @@ export function Service(props: Props) {
     setFin(null);
     setPause(false);
     signatureRef.current = '';
-    if (props.reglages.son) demarrerMusique();
+    // Le son suit le volume partagé : `useSon` le rallume à la bonne valeur,
+    // et relancer la musique ici la ferait repartir même coupée.
+    demarrerMusique();
   };
 
   const quitter = () => {
@@ -345,8 +347,6 @@ export function Service(props: Props) {
       {pause && !fin && !reprise && (
         <Pause
           partie={partie}
-          reglages={props.reglages}
-          majReglages={props.majReglages}
           onReprendre={() => mettreEnPause(false)}
           onRecommencer={() => relancer()}
           onQuitter={quitter}

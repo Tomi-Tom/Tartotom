@@ -28,9 +28,11 @@ import {
   serviceJouable,
   totalEtoiles,
 } from '@tartotom/engine';
+import { LienArcade, fiche } from '@tombp/arcade';
+import { IDENTIFIANT } from '../cartouche';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
-import { IDENTIFIANT, LienHub } from './LienHub';
+import { useVolumePartage } from './useSon';
 import { VignetteGateau } from './VignetteGateau';
 
 interface Props {
@@ -62,11 +64,14 @@ export function Accueil({ carnet, reglages, aller }: Props) {
   const prochain = useMemo(() => serviceAProposer(carnet), [carnet]);
   const nuit = nuitJouable(carnet);
   const premiereFois = !repetitionFaite(carnet);
+  // Le volume du jeu et celui du hub sont le même réglage, sous la même clé.
+  useVolumePartage(reglages);
+  const cartouche = fiche(IDENTIFIANT);
 
   return (
     <div className="page">
       <div className="barre">
-        <LienHub id={IDENTIFIANT} />
+        <LienArcade id={IDENTIFIANT} />
         <span style={{ display: 'flex', gap: 6 }}>
           <span className="pastille pastille--laiton">
             ★ {etoiles.obtenues}/{etoiles.sur}
@@ -79,8 +84,8 @@ export function Accueil({ carnet, reglages, aller }: Props) {
 
       <div className="accueil">
         <div className="enseigne">
-          <h1>Tartotom</h1>
-          <p>La chaîne de pâtisserie où le gâteau ne vous attend pas</p>
+          <h1>{cartouche.title}</h1>
+          <p>{cartouche.subtitle}</p>
           <span className="cartouche">{IDENTIFIANT}</span>
         </div>
 
@@ -94,6 +99,15 @@ export function Accueil({ carnet, reglages, aller }: Props) {
             <VignetteGateau gateau={recette.gateau} assiette ombre points={96} motifs={reglages.motifs} />
           )}
         </button>
+        {/*
+          * Le pitch vient du catalogue du paquet, et de nulle part ailleurs.
+          *
+          * Il était recopié à la main ici et dans le rack, ce qui a fait mentir
+          * trois cartouches du hub sur le jeu qu'elles annonçaient. Une source
+          * unique n'en est une que si tout le monde la lit.
+          */}
+        <p className="pitch">{cartouche.blurb}</p>
+
         {recette && (
           <p className="bandeau-record" style={{ marginTop: -8 }}>
             <strong style={{ fontFamily: 'var(--titre)' }}>{recette.nom}</strong> — {recette.histoire}

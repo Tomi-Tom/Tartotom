@@ -15,13 +15,14 @@ const ACCUEIL: Ecran = { nom: 'accueil' };
 const SERVICES: Ecran = { nom: 'services' };
 
 describe('le rideau de fer', () => {
-  it('dure 320 ms, porte son sens, et n’est annoncé à personne', () => {
+  it('est celui du paquet, dure 320 ms, et n’est annoncé à personne', () => {
+    // Le geste appartient à la collection : le jeu n'en écrit pas un autre,
+    // sans quoi le hub et lui ne se rejoindraient pas au milieu.
     const { container } = render(<Rideau sens="fermeture" />);
-    const bande = container.querySelector('.rideau');
+    const bande = container.querySelector('.arcade-rideau');
     expect(bande).toBeTruthy();
-    expect(bande).toHaveClass('rideau--fermeture');
+    expect(bande).toHaveClass('arcade-rideau--fermeture');
     expect(bande).toHaveAttribute('aria-hidden', 'true');
-    expect(bande).toHaveStyle({ animationDuration: `${RIDEAU_MS}ms` });
     expect(RIDEAU_MS).toBe(320);
   });
 

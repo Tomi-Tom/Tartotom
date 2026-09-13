@@ -72,7 +72,9 @@ describe('l’écran de fin de service', () => {
     const partie = monterLaFin();
     const { objectifs } = objectifsDe(partie);
     expect(objectifs.length).toBeGreaterThanOrEqual(3);
-    const lignes = screen.getAllByRole('listitem');
+    const liste = document.querySelector('.objectifs') as HTMLElement;
+    expect(liste).toBeTruthy();
+    const lignes = within(liste).getAllByRole('listitem');
     expect(lignes).toHaveLength(objectifs.length);
     // Un objectif raté dit de combien : « — 2 sur 3 ». Sans le chiffre, on ne
     // sait pas si l'on a manqué de peu ou de tout.
@@ -97,12 +99,18 @@ describe('l’écran de fin de service', () => {
     expect(within(tableau as HTMLElement).getByText(String(partie.livrees))).toBeInTheDocument();
   });
 
-  it('offre les quatre sorties : rejouer, le service suivant, l’arcade, partager', () => {
+  it('offre les sorties du cadre commun, dans leur ordre imposé', () => {
     monterLaFin();
-    expect(screen.getByRole('button', { name: /refaire ce service/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /les services/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /partager/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /arcade/i })).toHaveAttribute(
+    // REJOUER · ARCADE · PARTAGER viennent du paquet et gardent le même ordre
+    // dans les onze jeux : trois boutons qui changent de place obligent à lire
+    // au lieu de viser. Les sorties propres à Tartotom viennent après.
+    const actions = document.querySelector('.arcade-fin-actions') as HTMLElement;
+    expect(actions).toBeTruthy();
+    const libelles = [...actions.children].map((e) => e.textContent?.trim());
+    expect(libelles.slice(0, 3)).toEqual(['REJOUER', 'ARCADE', 'PARTAGER']);
+    expect(libelles).toContain('LES SERVICES');
+    expect(libelles).toContain('L’ACCUEIL');
+    expect(within(actions).getByRole('link', { name: /arcade/i })).toHaveAttribute(
       'href',
       'https://arcade.tombp.fr/#TBP-011',
     );

@@ -28,8 +28,9 @@ import {
   serviceJouable,
   totalEtoiles,
 } from '@tartotom/engine';
+import { LienArcade } from '@tombp/arcade';
+import { IDENTIFIANT } from '../cartouche';
 import type { Ecran } from '../ecrans';
-import { IDENTIFIANT, LienHub } from './LienHub';
 
 interface Props {
   carnet: Carnet;
@@ -70,7 +71,7 @@ export function CarteDesServices({ carnet, aller }: Props) {
           ← Accueil
         </button>
         <h2>Les services</h2>
-        <LienHub id={IDENTIFIANT} discret />
+        <LienArcade id={IDENTIFIANT} />
       </div>
 
       <p className="bandeau-record" style={{ textAlign: 'center', margin: 0 }}>

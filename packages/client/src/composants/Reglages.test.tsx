@@ -75,9 +75,17 @@ describe('les réglages', () => {
     expect(majReglages).toHaveBeenCalledWith({ ...DEPART, calme: true });
   });
 
-  it('coupe le volume avec le son : un curseur qui ne commande rien ment', async () => {
-    monter({ ...DEPART, son: false });
-    expect(screen.getByRole('slider', { name: /volume/i })).toBeDisabled();
+  it('partage son volume avec la collection, et non avec lui-même', async () => {
+    const joueur = userEvent.setup();
+    monter();
+    // Zéro veut dire coupé : le paquet ne porte pas un booléen à côté d'un
+    // nombre, parce qu'un booléen à côté d'un nombre finit par le démentir.
+    await joueur.click(screen.getByRole('switch', { name: /musique et bruitages/i }));
+    expect(Number(window.localStorage.getItem('tombp.volume'))).toBe(0);
+    expect(screen.getByRole('switch', { name: /musique et bruitages/i })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
   });
 
   it('demande confirmation avant d’effacer le carnet', async () => {

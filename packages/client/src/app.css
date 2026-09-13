@@ -106,6 +106,8 @@
   --court: 110ms cubic-bezier(0.2, 0.7, 0.3, 1);
   --moyen: 260ms cubic-bezier(0.2, 0.7, 0.3, 1);
   --lent: 460ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Le ressort d'une molette : un cran, un dépassement, un retour. */
+  --ressort: 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --respire: 3.6s;
 
   --titre: 'Bree Serif', Georgia, serif;
@@ -2127,10 +2129,38 @@ button {
 /* La molette : ses valeurs en cran, à plat, celle qu'elle porte enfoncée. */
 .molette {
   --cran: 0;
+  position: relative;
   display: flex;
   gap: 4px;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+/*
+ * Geste signature 3 : la couronne de la molette tourne d'un cran — dix-huit
+ * degrés par valeur, avec le ressort. « Une molette qui ne tourne pas n'est
+ * pas une molette, c'est une liste. » Un pseudo-élément, pour qu'elle ne
+ * pousse rien.
+ */
+.molette::before {
+  content: '';
+  position: absolute;
+  top: -22px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--laiton-vitrine), var(--laiton-vitrine)) 50% 1px / 2px 6px no-repeat,
+    radial-gradient(circle at 50% 40%, #e0bd45, var(--laiton) 60%, var(--laiton-sombre));
+  box-shadow: 0 1px 0 var(--laiton-sombre), inset 0 0 0 1px rgba(42, 33, 28, 0.25);
+  transform: rotate(calc(var(--cran) * 18deg));
+  transition: transform var(--ressort);
+  pointer-events: none;
+}
+
+.pupitre-service--calme .molette::before {
+  transition: none;
 }
 
 /* Chaque classe de commande déclare sa hauteur sur sa règle de base : c'est là que `check-cibles` la lit. */

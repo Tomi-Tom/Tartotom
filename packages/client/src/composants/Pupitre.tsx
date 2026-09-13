@@ -32,6 +32,8 @@ export interface Actions {
 interface Props {
   vue: Vue;
   actions: Actions;
+  /** Le mode calme : la couronne ne tourne pas, elle saute. */
+  calme?: boolean;
 }
 
 /** « 2,7 s » : une décimale, la virgule française, l'unité. */
@@ -164,7 +166,7 @@ function Groupe({
   );
 }
 
-export function Pupitre({ vue, actions }: Props) {
+export function Pupitre({ vue, actions, calme = false }: Props) {
   // L'onglet forcé, et le moule qui était en tête quand on l'a forcé : quand
   // ce moule quitte l'écran, le conseil reprend la main.
   const [force, setForce] = useState<{ poste: Poste; pieceId: number | null } | null>(null);
@@ -182,7 +184,7 @@ export function Pupitre({ vue, actions }: Props) {
   const courant = vue.etroit ? (force?.poste ?? vue.conseille) : null;
 
   return (
-    <footer className="pupitre-service" data-testid="pupitre">
+    <footer className={`pupitre-service${calme ? ' pupitre-service--calme' : ''}`} data-testid="pupitre">
       {vue.etroit && (
         <div role="tablist" className="onglets" aria-label="Les postes">
           {vue.onglets.map((o) => (

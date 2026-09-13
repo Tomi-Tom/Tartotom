@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { partieAu, partieAuPoste, vueDe } from '../test/fixtures';
+import CSS from '../app.css?raw';
+import { partieAu, partieAuPoste, regler, vueDe } from '../test/fixtures';
 import { Pupitre } from './Pupitre';
 
 const RIEN = {
@@ -96,5 +97,28 @@ describe('le pupitre', () => {
     render(<Sous />);
     await userEvent.click(screen.getByRole('tab', { name: /Glaçage/ }));
     expect(screen.getByRole('group', { name: 'Glaçage' })).toBeInTheDocument();
+  });
+
+  it('tourne la couronne d’un cran exactement quand la valeur change', () => {
+    // « Une molette qui ne tourne pas n’est pas une molette, c’est une liste. »
+    const p = partieAu(1, 4, 1);
+    const { rerender } = render(<Pupitre vue={vueDe(p)} actions={RIEN} />);
+    const molette = () =>
+      screen.getByRole('group', { name: 'Moule' }).querySelector('.molette') as HTMLElement;
+    const avant = Number(molette().style.getPropertyValue('--cran'));
+    expect(avant).toBe(p.chaine.palier.formes.indexOf(p.chaine.reglages.moule));
+    const suivante = p.chaine.palier.formes[1]!;
+    rerender(<Pupitre vue={vueDe({ ...p, chaine: regler(p.chaine, 'moule', suivante) })} actions={RIEN} />);
+    expect(Number(molette().style.getPropertyValue('--cran')) - avant).toBe(1);
+  });
+
+  it('déclare le ressort de la couronne, et le coupe en mode calme', () => {
+    const couronne = /\.molette::before\s*\{([^}]*)\}/.exec(CSS);
+    expect(couronne?.[1]).toMatch(/transform:\s*rotate\(calc\(var\(--cran\) \* 18deg\)\)/);
+    expect(couronne?.[1]).toMatch(/transition:\s*transform var\(--ressort\)/);
+    const calme = /\.pupitre-service--calme \.molette::before\s*\{([^}]*)\}/.exec(CSS);
+    expect(calme?.[1]).toMatch(/transition:\s*none/);
+    render(<Pupitre vue={vueDe(partieAu(1, 4, 1))} actions={RIEN} calme />);
+    expect(screen.getByTestId('pupitre')).toHaveClass('pupitre-service--calme');
   });
 });

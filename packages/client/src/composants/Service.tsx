@@ -315,7 +315,7 @@ export function Service(props: Props) {
         </p>
         {vue.verdict && <VerdictLivraison verdict={vue.verdict} motifs={props.reglages.motifs} />}
       </div>
-      <Pupitre vue={vue} actions={actions} />
+      <Pupitre vue={vue} actions={actions} calme={props.reglages.calme} />
 
       {reprise && !fin && (
         <Reprise partie={reprise} onReprendre={() => relancer(reprise)} onRepartir={() => relancer()} />

@@ -15,7 +15,7 @@ import { cheminArrondi } from './apercu';
 import { nommer } from './marques';
 import type { Plan } from './plan';
 import { xDe, zonePeinte } from './plan';
-import { POLICE_TITRE } from './polices';
+import { POLICE_PLAQUE } from './polices';
 
 /** Le mur, le carrelage et le plan de travail : ce qui ne bouge jamais. */
 export function dessinerDecor(ctx: CanvasRenderingContext2D, plan: Plan): void {
@@ -109,7 +109,7 @@ export function dessinerTapis(
 
     // Le nom, dans la zone si la place le permet, posé dessous sinon.
     const taille = Math.max(10, Math.min(15, z.largeur / 4));
-    ctx.font = `600 ${taille}px ${POLICE_TITRE}`;
+    ctx.font = `600 ${taille}px ${POLICE_PLAQUE}`;
     ctx.fillStyle = MAISON.encreDouce;
     nommer(ctx, `nom:${poste}`);
     const cx = z.x + z.largeur / 2;

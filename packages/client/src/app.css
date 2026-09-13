@@ -1,9 +1,12 @@
 /*
- * Tartotom — « la vitrine du soir »
- * ═════════════════════════════════
+ * Tartotom — « le service du dimanche matin »
+ * ══════════════════════════════════════════
  *
- * La pâtisserie a fermé. Le meuble de noyer est dans la pénombre, la vitrine
- * est restée allumée.
+ * Une pâtisserie de quartier à sept heures du matin. La vitrine est encore
+ * vide, le four est chaud, et la file grandit sur le trottoir. Le meuble de
+ * noyer est celui de la veille ; ce qui change, c'est la lumière — la crème
+ * monte, le carrelage de faïence arrive, et le laiton cesse d'être le seul
+ * accent de la maison.
  *
  * Tout ce qui **commande** est le meuble : barres, molettes, rangées, pages —
  * bois sombre, filets de laiton, boutons à lèvre dure. Tout ce qui **se
@@ -50,25 +53,83 @@
  * ressemblait, donc aucune ne signifiait rien.
  */
 
-@import '@fontsource/bree-serif/latin-400.css';
-@import '@fontsource/bree-serif/latin-ext-400.css';
-@import '@fontsource/work-sans/latin-400.css';
-@import '@fontsource/work-sans/latin-600.css';
-@import '@fontsource/work-sans/latin-ext-400.css';
-@import '@fontsource/work-sans/latin-ext-600.css';
-@import '@fontsource/dm-mono/latin-500.css';
+/*
+ * Quatre familles, déclarées à la main, et rien qu'en `.woff2` latin.
+ *
+ * Les feuilles publiées par Fontsource déclarent chaque face deux fois — un
+ * `.woff2` et un `.woff` de repli — et un navigateur capable de faire tourner
+ * React 19 ne télécharge jamais le second. L'audit a pesé ce repli : 128 736
+ * octets, 21 % du paquet livré, pour zéro lecteur. Plus quelque quatre-vingt-dix
+ * kibioctets de latin étendu dont une interface exclusivement française n'a
+ * aucun usage.
+ *
+ * On ne passe donc plus par les `@import` du paquet : cinq `@font-face` écrites
+ * ici, une face par fichier. Le prix à payer est de recopier un chemin ; le
+ * gain est qu'aucun octet livré n'est illisible.
+ *
+ * (Fraunces est variable : une seule face couvre les graisses de 100 à 900,
+ * et le paquet ne publie qu'un `wght.css` qui emporterait aussi le vietnamien.)
+ */
+@font-face {
+  font-family: 'Bree Serif';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/bree-serif/files/bree-serif-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2')
+    format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
-  /* Le meuble. */
-  --nuit: #1e1714;
-  --noyer: #2e2420;
-  --noyer-clair: #3d302a;
-  --lisere: #141010;
+  /*
+   * Le meuble. Le noyer nuit `#241c18` est la valeur de l'identité ; le
+   * hors-champ descend d'un cran sous lui et le pupitre en monte d'un, pour
+   * que trois plans restent distinguables sans qu'aucun ne quitte la famille.
+   */
+  --nuit: #1a1412;
+  --noyer: #241c18;
+  --noyer-clair: #362a23;
+  --lisere: #0f0b0a;
 
-  /* La vitrine. */
-  --creme: #f6ecd9;
-  --creme-sombre: #e8d9be;
-  --creme-vive: #fff8ea;
+  /* La vitrine, montée d'un demi-ton : c'est le matin. */
+  --creme: #f7eedc;
+  --creme-sombre: #e9dcc2;
+  --creme-vive: #fffaee;
 
   /* Le texte. Chaque valeur est mesurée sur son fond. */
   --encre: #2a211c; /* 12,9:1 sur crème */
@@ -84,9 +145,18 @@
    * un accent, c'est un jaune posé sur un beige. Chaque accent a donc sa version
    * de vitrine, et un filet d'un pixel n'a jamais le droit à l'opacité.
    */
-  --laiton: #c9a227; /* sur meuble — 6,3:1 */
-  --laiton-vitrine: #7a5f12; /* sur crème — 5,3:1 */
+  --laiton: #c9a227; /* sur meuble — 6,9:1 */
+  --laiton-vitrine: #7a5f12; /* sur crème — 5,2:1 */
   --laiton-sombre: #8a6d17; /* aplats seulement */
+  /*
+   * Le bleu de faïence : la couleur neuve du dimanche matin.
+   *
+   * Le carrelage, le tablier, la file. C'est la seule teinte froide de la
+   * maison, et c'est ce qui la rend utile : elle ne recoupe aucune bande de
+   * parfum, et elle dit « ceci n'est pas un gâteau ». 4,8:1 sur la crème.
+   */
+  --faience: #3c6e8f;
+  --faience-claire: #7fb0cd; /* sur le meuble — 6,7:1 */
   --ok: #57b79a; /* sur meuble */
   --ok-sombre: #2f6b5a; /* sur crème — 5,3:1 */
   --alarme: #f04a2a;
@@ -110,8 +180,17 @@
   --ressort: 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --respire: 3.6s;
 
+  /*
+   * Quatre familles, chacune avec un emploi et un seul.
+   *
+   * `--plaque` est la nouveauté : les libellés de poste sont des plaques
+   * émaillées, et une boutique n'écrit pas ses enseignes en grotesque. Fraunces
+   * en graisse variable y donne la patte d'une lettre peinte ; la grotesque
+   * reste pour le corps de texte, où l'on ne veut pas d'accent du tout.
+   */
   --titre: 'Bree Serif', Georgia, serif;
-  --texte: 'Work Sans', system-ui, -apple-system, sans-serif;
+  --plaque: 'Fraunces Variable', 'Bree Serif', Georgia, serif;
+  --texte: 'Instrument Sans', system-ui, -apple-system, sans-serif;
   --chiffres: 'DM Mono', ui-monospace, Menlo, monospace;
 
   color-scheme: dark;
@@ -140,6 +219,28 @@ body {
 #racine {
   min-height: 100%;
   min-height: 100dvh;
+}
+
+/*
+ * Le double-tap qui agrandit la page n'a rien à faire ici : on appuie sur des
+ * boutons pendant qu'une échéance court, et deux appuis rapprochés sont la
+ * règle et non l'exception. Posé sur la racine, et non sur les quelques
+ * boutons auxquels on avait pensé.
+ */
+body,
+#racine {
+  touch-action: manipulation;
+}
+
+/*
+ * L'anneau de focus de la maison, et rien du navigateur.
+ *
+ * Il est déclaré une fois, pour tout ce qui prend le focus, et non bouton par
+ * bouton : c'est ainsi qu'un champ neuf ne se retrouve pas sans anneau.
+ */
+:focus-visible {
+  outline: 2px solid var(--laiton);
+  outline-offset: 3px;
 }
 
 h1,
@@ -248,7 +349,7 @@ button {
 }
 
 .bouton:focus-visible {
-  outline: 3px solid var(--laiton);
+  outline: 2px solid var(--laiton);
   outline-offset: 3px;
 }
 

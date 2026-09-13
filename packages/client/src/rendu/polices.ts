@@ -15,8 +15,16 @@
  */
 
 export const POLICE_TITRE = '"Bree Serif", Georgia, serif';
-export const POLICE_TEXTE = '"Work Sans", system-ui, sans-serif';
+export const POLICE_TEXTE = '"Instrument Sans", system-ui, sans-serif';
 export const POLICE_CHIFFRES = '"DM Mono", ui-monospace, Menlo, monospace';
+/**
+ * Les plaques émaillées du tapis : les libellés de poste, et eux seuls.
+ *
+ * Une boutique n'écrit pas ses enseignes en grotesque. La face est la même que
+ * `--plaque` dans la feuille de style : une plaque peinte sur le canvas et sa
+ * jumelle en DOM au-dessus doivent se ressembler, sinon on voit la couture.
+ */
+export const POLICE_PLAQUE = '"Fraunces Variable", "Bree Serif", Georgia, serif';
 
 /** Une plaque émaillée n'est jamais en bas de casse. */
 export const CAPITALES = { espacement: 0.08 } as const;

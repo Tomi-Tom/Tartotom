@@ -193,17 +193,17 @@ export function teintesCuites(parfum: Parfum, cuisson: Cuisson): Teintes {
  */
 export const MAISON = {
   /** Le fond de page, le plus sombre. */
-  nuit: '#1e1714',
-  /** Le meuble : barres, pupitres, panneaux. */
-  meuble: '#2e2420',
-  meubleClair: '#3d302a',
+  nuit: '#1a1412',
+  /** Le meuble : barres, pupitres, panneaux. Le noyer nuit de l'identité. */
+  meuble: '#241c18',
+  meubleClair: '#362a23',
   /** La lèvre dure sous ce qui s'enfonce quand on appuie. */
-  meubleLisere: '#141010',
+  meubleLisere: '#0f0b0a',
 
-  /** La vitrine : tout ce qui se regarde. */
-  vitrine: '#f6ecd9',
-  vitrineSombre: '#e8d9be',
-  vitrineVive: '#fff8ea',
+  /** La vitrine : tout ce qui se regarde. Montée d'un demi-ton : c'est le matin. */
+  vitrine: '#f7eedc',
+  vitrineSombre: '#e9dcc2',
+  vitrineVive: '#fffaee',
 
   /** Texte sur la vitrine. 12,9:1 et 5,6:1. */
   encre: '#2a211c',
@@ -225,6 +225,16 @@ export const MAISON = {
    */
   laitonVitrine: '#7a5f12',
   laitonSombre: '#8a6d17',
+  /**
+   * Le bleu de faïence : la couleur neuve du service du dimanche matin.
+   *
+   * Le carrelage, le tablier, la file. C'est la seule teinte froide de la
+   * maison, et c'est ce qui la rend utile : elle ne recoupe aucune bande de
+   * parfum, et elle dit « ceci n'est pas un gâteau ». 4,8:1 sur la vitrine,
+   * et `faienceClaire` tient la même fonction sur le meuble.
+   */
+  faience: '#3c6e8f',
+  faienceClaire: '#7fb0cd',
   /** « C'est bon, c'est prêt. » Le seul vert de l'interface. */
   ok: '#57b79a',
   okSombre: '#2f6b5a',

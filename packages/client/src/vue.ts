@@ -20,11 +20,20 @@
 import type { Critere, Gateau, Livraison, Partie, Piece, Poste } from '@tartopom/engine';
 import {
   DECOR_COURT,
+  DECOR_TEINTES,
   LIBELLE_CRITERE,
+  MAISON,
+  MOTIF_PARFUM,
+  POSTES,
   bilanDeLaPiece,
+  dansLaZone,
+  desaccords,
   irrattrapable,
   nomForme,
   nomParfum,
+  repereDe,
+  teintesDe,
+  zoneDuPoste,
 } from '@tartopom/engine';
 
 /**
@@ -127,6 +136,232 @@ function fileDe(partie: Partie): CarteVue[] {
     .map(carteDe);
 }
 
+/* ------------------------------------------------------------------ */
+/* Le pupitre                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface BoutonVue {
+  /** L'identifiant de la valeur : un parfum, une forme, un décor, ou 'defourner'. */
+  cle: string;
+  libelle: string;
+  /** Une molette est toujours vivante ; une action ne l'est qu'avec un moule sous la main. */
+  vivant: boolean;
+  /** Vrai pour la valeur que la molette porte, ou le décor déjà posé. */
+  actif: boolean;
+  couleur: string;
+  /** Le signe du parfum, pour qui ne distingue pas les couleurs. */
+  motif: string | null;
+}
+
+export interface GroupeVue {
+  poste: Poste;
+  titre: string;
+  genre: 'reglage' | 'action';
+  /** Ce que la molette porte, en toutes lettres. `null` pour une action. */
+  valeur: string | null;
+  /** Secondes avant que le poste ne se ferme pour son moule. `null` si rien à faire. */
+  echeance: number | null;
+  urgent: boolean;
+  /** Ce que ce poste dit encore de son moule : « 1/2 · chocolat », « à défourner ». */
+  etat: string;
+  /** La valeur affichée et celle que le moule qui approche demande. */
+  remede: { affiche: string; voulu: string } | null;
+  boutons: BoutonVue[];
+}
+
+export interface OngletVue {
+  poste: Poste;
+  court: string;
+  urgent: boolean;
+}
+
+/** En dessous, la barre du groupe passe au rouge et le son d'alerte part. */
+export const URGENT = 1.5;
+
+/** Ce que le groupe dit de son moule, à droite de son nom. */
+function etatDuGroupe(poste: Poste, cible: Piece | undefined): string {
+  if (!cible) return '—';
+  switch (poste) {
+    case 'pate': {
+      const voulu = cible.commande.gateau.couches.length;
+      const fait = cible.gateau.couches.length;
+      const suivant = cible.commande.gateau.couches[fait];
+      return suivant ? `${fait}/${voulu} · ${nomParfum(suivant)}` : `${fait}/${voulu}`;
+    }
+    case 'four':
+      return cible.defourneA === null ? 'à défourner' : 'sorti';
+    case 'decor': {
+      const voulus = cible.commande.gateau.decors;
+      const enTrop = cible.gateau.decors.filter((d) => !voulus.includes(d));
+      if (enTrop.length > 0) return `${enTrop.length} en trop`;
+      const manquent = voulus.filter((d) => !cible.gateau.decors.includes(d));
+      return manquent.length === 0 ? 'complet' : `${manquent.length} à poser`;
+    }
+    default:
+      return '—';
+  }
+}
+
+/** Ce poste a-t-il encore quelque chose à donner à ce moule ? */
+function reclamePour(piece: Piece, poste: Poste): boolean {
+  switch (poste) {
+    case 'pate':
+      return piece.gateau.couches.length < piece.commande.gateau.couches.length;
+    case 'four':
+      return piece.defourneA === null;
+    case 'decor': {
+      const voulus = piece.commande.gateau.decors;
+      const poses = piece.gateau.decors;
+      return voulus.some((d) => !poses.includes(d)) || poses.some((d) => !voulus.includes(d));
+    }
+    default:
+      return false;
+  }
+}
+
+/** Le moule qu'un appui sur ce poste servirait : le plus avancé qui réclame encore. */
+export function cibleDuPoste(partie: Partie, poste: Poste): Piece | undefined {
+  let trouvee: Piece | undefined;
+  for (const piece of partie.chaine.pieces) {
+    if (piece.passes.includes(poste)) continue;
+    if (!dansLaZone(poste, piece.x)) continue;
+    if (!reclamePour(piece, poste)) continue;
+    if (!trouvee || piece.x > trouvee.x) trouvee = piece;
+  }
+  return trouvee;
+}
+
+/**
+ * Combien de secondes il reste avant que ce poste ne se ferme.
+ *
+ * En **secondes**, et non en fraction de tapis. C'est la seule unité que le
+ * joueur comprenne sans conversion, et c'est celle qu'un test peut affirmer :
+ * « le bouton chocolat porte l'échéance 1,4 s » se lit ; « la marge vaut
+ * 0,38 » ne se lit pas.
+ */
+export function echeanceDuPoste(partie: Partie, poste: Poste): number | null {
+  const cible = cibleDuPoste(partie, poste);
+  if (!cible) return null;
+  const z = zoneDuPoste(poste);
+  const reste = z.fin - cible.x;
+  return Math.max(0, reste * partie.chaine.palier.traversee);
+}
+
+/** Ce que la molette porte, en toutes lettres. */
+function valeurDeLaMolette(partie: Partie, poste: Poste): string | null {
+  const r = partie.chaine.reglages;
+  switch (poste) {
+    case 'moule':
+      return nomForme(r.moule);
+    case 'glacage':
+      return r.glacage === 'aucun' ? 'sans' : nomParfum(r.glacage);
+    default:
+      return null;
+  }
+}
+
+/** Les boutons d'un poste : les valeurs du catalogue du palier, dans son ordre. */
+function boutonsDuPoste(
+  partie: Partie,
+  poste: Poste,
+  cible: Piece | undefined,
+  motifs: boolean,
+): BoutonVue[] {
+  const p = partie.chaine.palier;
+  const r = partie.chaine.reglages;
+  switch (poste) {
+    case 'moule':
+      return p.formes.map((forme) => ({
+        cle: forme,
+        libelle: nomForme(forme),
+        vivant: true,
+        actif: r.moule === forme,
+        couleur: MAISON.vitrine,
+        motif: null,
+      }));
+    case 'pate':
+      return p.parfums.map((parfum) => ({
+        cle: parfum,
+        libelle: nomParfum(parfum),
+        vivant: cible !== undefined,
+        actif: false,
+        couleur: teintesDe(parfum).mie,
+        motif: motifs ? MOTIF_PARFUM[parfum] : null,
+      }));
+    case 'four':
+      return [
+        {
+          cle: 'defourner',
+          libelle: 'Défourner',
+          vivant: cible !== undefined,
+          actif: false,
+          couleur: MAISON.laiton,
+          motif: null,
+        },
+      ];
+    case 'glacage':
+      return p.glacages.map((glacage) => ({
+        cle: glacage,
+        libelle: glacage === 'aucun' ? 'sans' : nomParfum(glacage),
+        vivant: true,
+        actif: r.glacage === glacage,
+        couleur: glacage === 'aucun' ? MAISON.vitrineSombre : teintesDe(glacage).glacage,
+        motif: motifs && glacage !== 'aucun' ? MOTIF_PARFUM[glacage] : null,
+      }));
+    case 'decor':
+      return p.decors.map((decor) => ({
+        cle: decor,
+        libelle: DECOR_COURT[decor],
+        vivant: cible !== undefined,
+        actif: cible?.gateau.decors.includes(decor) ?? false,
+        couleur: DECOR_TEINTES[decor],
+        motif: null,
+      }));
+  }
+}
+
+function groupeDe(partie: Partie, poste: Poste, motifs: boolean): GroupeVue {
+  const repere = repereDe(poste);
+  const cible = cibleDuPoste(partie, poste);
+  const echeance = echeanceDuPoste(partie, poste);
+  const desaccord = desaccords(partie.chaine).find((d) => d.poste === poste);
+  return {
+    poste,
+    titre: repere.titre,
+    genre: repere.genre,
+    valeur: valeurDeLaMolette(partie, poste),
+    echeance,
+    urgent: echeance !== null && echeance < URGENT,
+    etat: etatDuGroupe(poste, cible),
+    remede: desaccord ? { affiche: desaccord.affiche, voulu: desaccord.voulu } : null,
+    boutons: boutonsDuPoste(partie, poste, cible, motifs),
+  };
+}
+
+/** Les postes ouverts, dans l'ordre du tapis. */
+function postesOuverts(partie: Partie): Poste[] {
+  const ouverts = new Set(partie.chaine.palier.postes);
+  return POSTES.filter((poste) => ouverts.has(poste));
+}
+
+/**
+ * Le groupe que la machine conseille, et un seul.
+ *
+ * Celui dont l'échéance est la plus courte parmi ceux qui en ont une ; à
+ * égalité, l'ordre du tapis tranche. Si aucun n'en a, c'est la molette en
+ * désaccord ; si aucune ne l'est, le moule.
+ */
+function conseilDe(groupes: readonly GroupeVue[]): Poste {
+  let choisi: GroupeVue | undefined;
+  for (const g of groupes) {
+    if (g.echeance === null) continue;
+    if (!choisi || g.echeance < (choisi.echeance as number)) choisi = g;
+  }
+  if (choisi) return choisi.poste;
+  const fautive = groupes.find((g) => g.remede !== null);
+  return fautive ? fautive.poste : 'moule';
+}
+
 export interface EtatVue {
   partie: Partie;
   /** Les gâteaux parfaits déjà servis, dans l'ordre. */
@@ -140,8 +375,22 @@ export interface EtatVue {
 
 export interface Vue {
   file: CarteVue[];
+  /** Les groupes rendus : tous les postes ouverts, ou un seul en mode étroit. */
+  pupitre: GroupeVue[];
+  /** Un onglet par poste ouvert, toujours : la machine conseille, elle n'impose pas. */
+  onglets: OngletVue[];
+  conseille: Poste;
 }
 
 export function vue(etat: EtatVue): Vue {
-  return { file: fileDe(etat.partie) };
+  const { partie } = etat;
+  const motifs = etat.motifs ?? false;
+  const groupes = postesOuverts(partie).map((poste) => groupeDe(partie, poste, motifs));
+  const conseille = conseilDe(groupes);
+  return {
+    file: fileDe(partie),
+    pupitre: etat.etroit ? groupes.filter((g) => g.poste === conseille) : groupes,
+    onglets: groupes.map((g) => ({ poste: g.poste, court: repereDe(g.poste).court, urgent: g.urgent })),
+    conseille,
+  };
 }

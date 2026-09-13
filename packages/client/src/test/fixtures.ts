@@ -6,7 +6,7 @@
  * pas, et le test passe alors sur un écran qui n'existe pas.
  */
 import { jouer, nouvellePartie, regler } from '@tartotom/engine';
-import type { Partie } from '@tartotom/engine';
+import type { Livraison, Partie } from '@tartotom/engine';
 import { vue } from '../vue';
 import type { Vue } from '../vue';
 
@@ -47,4 +47,23 @@ export function partieAvantEntree(numero: number, graine: number): Partie {
     garde += 1;
   }
   return p;
+}
+
+/**
+ * Le premier client qui repart fâché d'un service joué sans toucher à rien :
+ * `avant` est l'image qui précède sa sortie, `apres` celle qui la contient.
+ * C'est ce que les gestes de départ ont besoin de voir.
+ */
+export function premiereLivraisonFachee(
+  numero: number,
+  graine: number,
+): { avant: Partie; apres: Partie; livraison: Livraison } {
+  let p = nouvellePartie('service', graine, { numeroService: numero });
+  for (let garde = 0; garde < 60 * 180 && !p.finie; garde += 1) {
+    const retour = jouer(p, 1 / 60);
+    const livraison = retour.livraisons.find((l) => l.bulletin.fache);
+    if (livraison) return { avant: p, apres: retour.partie, livraison };
+    p = retour.partie;
+  }
+  throw new Error(`aucun client fâché en trois minutes (service ${numero}, graine ${graine})`);
 }

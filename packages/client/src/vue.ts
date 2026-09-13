@@ -390,12 +390,16 @@ export interface LigneVerdict {
 }
 
 export interface VerdictVue {
+  /** Le moule qui vient de sortir : la file s'en sert pour faire partir sa carte. */
+  pieceId: number;
   nom: string;
   visage: number;
   commande: Gateau;
   livre: Gateau;
   lignes: LigneVerdict[];
   parfait: boolean;
+  /** Le client repart fâché : la porte claque, une bougie s'éteint. */
+  fache: boolean;
   etoiles: number;
   points: number;
   /** Ce que le client dit en repartant, écrit à la main dans `clientele.ts`. */
@@ -446,12 +450,14 @@ function verdictDe(livraison: Livraison, age: number): VerdictVue {
   }
 
   return {
+    pieceId: piece.id,
     nom: piece.commande.client.nom,
     visage: piece.commande.client.graine,
     commande,
     livre,
     lignes,
     parfait: lignes.every((l) => l.juste) && livre.cuisson === 'dore',
+    fache: bulletin.fache,
     etoiles: bulletin.etoiles,
     points: bulletin.points,
     phrase: repartie(piece.commande.client, bulletin.etoiles, piece.id),

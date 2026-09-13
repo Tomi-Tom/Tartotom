@@ -186,12 +186,16 @@ export function encaisser(a: Atelier, livraison: Livraison): void {
   if (!a.reglages.current.calme) {
     const point = pointDeSortie(a.plan.current);
     if (b.parfait) a.nuee.emettre('etincelle', point.x, point.y, 26, 1.6);
-    else if (b.fache) {
-      a.nuee.emettre('colere', point.x, point.y, 14, 1.2);
-      a.secousse.declencher(7);
-    } else a.nuee.emettre('sucre', point.x, point.y, 10, 0.9);
+    else if (b.fache) a.nuee.emettre('colere', point.x, point.y, 14, 1.2);
+    else a.nuee.emettre('sucre', point.x, point.y, 10, 0.9);
   }
-  bruit.livrer(b.etoiles, b.parfait);
+  if (b.fache) {
+    // Geste signature 7 : le client fâché part. La porte claque, la clochette
+    // sonne faux, et l'écran tremble d'un pixel — pas de sept : la secousse
+    // forte est réservée à la dernière bougie, celle qui ferme la boutique.
+    bruit.porteQuiClaque();
+    a.secousse.declencher(1, 0.3);
+  } else bruit.livrer(b.etoiles, b.parfait);
 }
 
 export function jeterLeGateau(a: Atelier): void {

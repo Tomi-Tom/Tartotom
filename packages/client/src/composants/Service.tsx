@@ -159,7 +159,11 @@ export function Service(props: Props) {
         }
         for (const livraison of retour.livraisons) encaisser(a, livraison);
         for (const f of retour.franchissements) prelever(a, f);
-        if (retour.viesPerdues > 0) bruit.perdreUneVie();
+        if (retour.viesPerdues > 0) {
+          bruit.perdreUneVie();
+          // La dernière bougie : la seule secousse forte du jeu.
+          if (retour.partie.vies <= 0) a.secousse.declencher(7);
+        }
         if (retour.nouveauPalier) bruit.monterDePalier();
         const auFour = pieceAuPoste(a.partie.current.chaine, 'four', (p: Piece) => p.defourneA !== null);
         if (auFour && !r.calme && Math.random() < 0.25) souffler(a, 'vapeur', auFour.x, 1, 0.35);

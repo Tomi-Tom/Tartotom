@@ -261,3 +261,19 @@ export function poser(): void {
   ]);
   jouerSouffle({ quand: 0, duree: 0.04, volume: 0.04, de: 5200, vers: 3800, q: 2.5 });
 }
+
+/**
+ * Le client fâché sort : la porte claque, et la clochette qui l'accompagne
+ * sonne faux. Le claquement est un coup sourd de bruit filtré qui tombe de
+ * 320 à 70 Hz, doublé d'un carré grave ; la clochette reprend les partiels
+ * de `clochette()` mais désaccordés d'une seconde mineure — c'est la même
+ * porte, et on l'entend mal claquer.
+ */
+export function porteQuiClaque(): void {
+  jouerSouffle({ quand: 0, duree: 0.2, volume: 0.16, de: 320, vers: 70, q: 0.8 });
+  jouerNotes([
+    { hz: 92, quand: 0, duree: 0.14, volume: 0.12, forme: 'square' },
+    { hz: 1320, quand: 0.05, duree: 0.3, volume: 0.06, forme: 'sine' },
+    { hz: 1397, quand: 0.06, duree: 0.28, volume: 0.06, forme: 'sine' },
+  ]);
+}

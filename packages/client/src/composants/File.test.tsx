@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import { partieAu, partieAuPoste, vueDe } from '../test/fixtures';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import { vue } from '../vue';
+import { partieAu, partieAuPoste, premiereLivraisonFachee, vueDe } from '../test/fixtures';
 import { File } from './File';
 
 describe('la file', () => {
@@ -88,5 +89,56 @@ describe('la file', () => {
     const { rerender } = render(<File vue={moins} onJeter={() => {}} score={0} vies={3} reste={6} calme />);
     rerender(<File vue={v} onJeter={() => {}} score={0} vies={3} reste={6} calme />);
     expect(screen.getAllByRole('listitem').at(-1)).not.toHaveClass('carte-client--entre');
+  });
+
+  describe('le client fâché part', () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** La file juste avant et juste après le départ d'un client fâché. */
+    function departFache(calme = false) {
+      const { avant, apres, livraison } = premiereLivraisonFachee(1, 4);
+      expect(livraison.bulletin.fache).toBe(true);
+      const a = vueDe(avant);
+      const b = vue({ partie: apres, vitrine: [], verdict: { livraison, age: 0 }, etroit: false });
+      const { rerender } = render(<File vue={a} onJeter={() => {}} score={0} vies={3} reste={6} calme={calme} />);
+      rerender(<File vue={b} onJeter={() => {}} score={0} vies={2} reste={5} calme={calme} />);
+      return { nom: livraison.piece.commande.client.nom, b };
+    }
+
+    it('fait sortir sa carte par la porte, cinq cents millisecondes, puis la retire de la liste', () => {
+      // v1 : une bougie s'éteignait dans un coin, et la carte disparaissait
+      // entre deux images. Personne ne voyait qui était parti, ni pourquoi.
+      vi.useFakeTimers();
+      const { nom, b } = departFache();
+      const carte = screen.getByText(nom).closest('li') as HTMLElement;
+      expect(carte).toHaveClass('carte-client--part');
+      // Elle est encore à l'écran, mais plus pour un lecteur d'écran : le client est parti.
+      expect(carte).toHaveAttribute('aria-hidden', 'true');
+      expect(document.querySelectorAll('.carte-client')).toHaveLength(b.file.length + 1);
+      act(() => {
+        vi.advanceTimersByTime(499);
+      });
+      expect(screen.getByText(nom).closest('li')).toHaveClass('carte-client--part');
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(screen.queryByText(nom)).not.toBeInTheDocument();
+      expect(document.querySelectorAll('.carte-client')).toHaveLength(b.file.length);
+    });
+
+    it('la retire sur-le-champ en mode calme', () => {
+      const { nom } = departFache(true);
+      expect(screen.queryByText(nom)).not.toBeInTheDocument();
+    });
+
+    it('ne retient pas la carte d’un client content', () => {
+      const { avant, apres, livraison } = premiereLivraisonFachee(1, 4);
+      const content = { ...livraison, bulletin: { ...livraison.bulletin, fache: false, etoiles: 3 } };
+      const a = vueDe(avant);
+      const b = vue({ partie: apres, vitrine: [], verdict: { livraison: content, age: 0 }, etroit: false });
+      const { rerender } = render(<File vue={a} onJeter={() => {}} score={0} vies={3} reste={6} />);
+      rerender(<File vue={b} onJeter={() => {}} score={0} vies={3} reste={5} />);
+      expect(screen.queryByText(livraison.piece.commande.client.nom)).not.toBeInTheDocument();
+    });
   });
 });

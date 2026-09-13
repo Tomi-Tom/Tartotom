@@ -15,8 +15,8 @@
  * le HUD de v1 était une quatrième bande, et il n'y en a que trois.
  */
 
-import { useEffect, useRef } from 'react';
-import type { Vue } from '../vue';
+import { useEffect, useRef, useState } from 'react';
+import type { CarteVue, Vue } from '../vue';
 import { VignetteGateau } from './VignetteGateau';
 import { VisageClient } from './VisageClient';
 
@@ -35,6 +35,9 @@ interface Props {
   /** Le mode calme : rien ne glisse, rien ne rebondit. */
   calme?: boolean;
 }
+
+/** Le temps que met un client fâché à sortir : sa carte reste dans la file jusque-là. */
+export const DUREE_DEPART = 500;
 
 function etatEnMots(etat: 'attente' | 'juste' | 'faux'): string {
   switch (etat) {
@@ -62,6 +65,28 @@ export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false
   useEffect(() => {
     for (const carte of vue.file) vus.current.add(carte.pieceId);
   });
+
+  // Geste signature 7 : le client fâché part. Sa carte n'est plus dans la vue
+  // — le moule a quitté le tapis — mais elle reste dans la file une demi-
+  // seconde, le temps de se retourner et de sortir. Un client content, lui,
+  // s'efface : son verdict parle pour lui au comptoir.
+  const precedentes = useRef<CarteVue[]>([]);
+  const [partantes, setPartantes] = useState<CarteVue[]>([]);
+  useEffect(() => {
+    const verdict = vue.verdict;
+    const disparues = precedentes.current.filter((c) => !vue.file.some((f) => f.pieceId === c.pieceId));
+    precedentes.current = vue.file;
+    if (calme || !verdict?.fache) return;
+    const fachee = disparues.find((c) => c.pieceId === verdict.pieceId);
+    if (!fachee) return;
+    setPartantes((p) => [...p, fachee]);
+    const minuteur = window.setTimeout(
+      () => setPartantes((p) => p.filter((c) => c.pieceId !== fachee.pieceId)),
+      DUREE_DEPART,
+    );
+    return () => window.clearTimeout(minuteur);
+  }, [vue, calme]);
+
   return (
     <header className="file">
       <div className="file-compteurs">
@@ -95,6 +120,22 @@ export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false
         </button>
       </div>
       <ol className="file-cartes" aria-label="Les commandes">
+        {partantes.map((carte) => (
+          <li
+            key={carte.pieceId}
+            className="carte-client carte-client--part"
+            style={{ '--fil': carte.couleur, '--patience': 0 } as React.CSSProperties}
+            aria-hidden="true"
+          >
+            <div className="carte-tete">
+              <VisageClient graine={carte.visage} taille={32} />
+              <span className="carte-nom">{carte.nom}</span>
+            </div>
+            <div className="carte-gateau">
+              <VignetteGateau gateau={carte.commande} assiette points={44} motifs={motifs} />
+            </div>
+          </li>
+        ))}
         {vue.file.map((carte) => (
           <li
             key={carte.pieceId}

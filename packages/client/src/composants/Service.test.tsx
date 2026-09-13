@@ -7,13 +7,13 @@ import CSS from '../app.css?raw';
 import { REGLAGES_PAR_DEFAUT } from '../stockage';
 import { CLE_REPRISE } from '../reprise';
 import * as bruit from '../audio/bruitages';
-import { partieAu, partieAuPoste, partieAvantEntree } from '../test/fixtures';
-import { Nuee } from '../rendu/particules';
+import { partieAu, partieAuPoste, partieAvantEntree, premiereLivraisonFachee } from '../test/fixtures';
+import { Nuee, Secousse } from '../rendu/particules';
 import { Service } from './Service';
 
 vi.mock('../audio/bruitages', async (importer) => {
   const vrai = await importer<typeof import('../audio/bruitages')>();
-  return { ...vrai, clochette: vi.fn(), clac: vi.fn() };
+  return { ...vrai, clochette: vi.fn(), clac: vi.fn(), porteQuiClaque: vi.fn() };
 });
 
 function props(numero: number) {
@@ -153,5 +153,23 @@ describe('l’écran de service', () => {
     await waitFor(() => expect(service).not.toHaveClass('service--au-four'));
     const regle = /\.service--au-four \.tapis\s*\{([^}]*)\}/.exec(CSS);
     expect(regle?.[1]).toMatch(/filter:\s*sepia/);
+  });
+
+  it('claque la porte derrière le client fâché, et ne secoue l’écran que d’un pixel', async () => {
+    // v1 secouait sept pixels sur un gâteau raté : la secousse forte est
+    // réservée à la dernière bougie, celle qui ferme la boutique.
+    const porte = vi.mocked(bruit.porteQuiClaque);
+    porte.mockClear();
+    const declencher = vi.spyOn(Secousse.prototype, 'declencher');
+    const { avant, livraison } = premiereLivraisonFachee(1, 4);
+    expect(livraison.bulletin.fache).toBe(true);
+    let derniere: Partie = avant;
+    render(<Service {...props(1)} depart={avant} onEtat={(p) => (derniere = p)} />);
+    await waitFor(() => expect(derniere.livrees).toBe(avant.livrees + 1), { timeout: 3000 });
+    expect(porte).toHaveBeenCalledTimes(1);
+    const amplitudes = declencher.mock.calls.map((c) => c[0]);
+    expect(amplitudes).toContain(1);
+    expect(amplitudes).not.toContain(7);
+    declencher.mockRestore();
   });
 });

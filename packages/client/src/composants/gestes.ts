@@ -36,6 +36,18 @@ export interface Case<T> {
   current: T;
 }
 
+/** L'obturateur d'un prélèvement : il passe sur le moule en 220 ms. */
+export interface Obturateur {
+  pieceId: number;
+  couleur: string;
+  age: number;
+}
+
+/** Combien de temps l'obturateur met à passer, en secondes. */
+export const DUREE_OBTURATEUR = 0.22;
+/** Le verdict de livraison reste deux secondes. */
+export const DUREE_VERDICT = 2;
+
 export interface Atelier {
   partie: Case<Partie>;
   carnet: Case<Carnet>;
@@ -43,6 +55,7 @@ export interface Atelier {
   pause: Case<boolean>;
   finie: Case<boolean>;
   effets: Case<Effet[]>;
+  obturateurs: Case<Obturateur[]>;
   verdict: Case<{ livraison: Livraison; age: number } | null>;
   vitrine: Case<Gateau[]>;
   copies: Case<number>;
@@ -63,6 +76,7 @@ export function atelierNeuf(partie: Partie, carnet: Carnet, reglages: ReglagesJo
     pause: { current: false },
     finie: { current: false },
     effets: { current: [] },
+    obturateurs: { current: [] },
     verdict: { current: null },
     vitrine: { current: [] },
     copies: { current: 0 },
@@ -71,6 +85,29 @@ export function atelierNeuf(partie: Partie, carnet: Carnet, reglages: ReglagesJo
     nuee: new Nuee(),
     secousse: new Secousse(),
   };
+}
+
+/** Tout ce qui vieillit d'une image à l'autre : les effets, l'obturateur, le verdict, les particules. */
+export function vieillir(a: Atelier, dt: number): void {
+  for (const effet of a.effets.current) effet.age += dt;
+  a.effets.current = a.effets.current.filter((e) => e.age < e.duree);
+  for (const o of a.obturateurs.current) o.age += dt;
+  a.obturateurs.current = a.obturateurs.current.filter((o) => o.age < DUREE_OBTURATEUR);
+  if (a.verdict.current) {
+    a.verdict.current.age += dt / DUREE_VERDICT;
+    if (a.verdict.current.age >= 1) a.verdict.current = null;
+  }
+  a.nuee.avancer(dt);
+  a.secousse.avancer(dt);
+}
+
+/** L'obturateur de chaque moule en cours de prélèvement : sa progression (0 à 1) et sa couleur. */
+export function obturateurs(a: Atelier): Record<number, { progression: number; couleur: string }> {
+  const table: Record<number, { progression: number; couleur: string }> = {};
+  for (const o of a.obturateurs.current) {
+    table[o.pieceId] = { progression: Math.min(1, o.age / DUREE_OBTURATEUR), couleur: o.couleur };
+  }
+  return table;
 }
 
 export function ajouterEffet(a: Atelier, x: number, texte: string, couleur: string, gros = false): void {
@@ -99,8 +136,13 @@ function agir(a: Atelier, transformer: (p: Partie) => Partie): void {
 export function prelever(a: Atelier, f: Franchissement): void {
   if (!f.valeur) return;
   const position = repereDe(f.poste).position;
+  const couleur = f.juste ? MAISON.okSombre : MAISON.alerte;
   bruit.prelever(f.juste);
-  ajouterEffet(a, position, f.valeur, f.juste ? MAISON.okSombre : MAISON.alerte);
+  // Geste signature 4 : l'obturateur passe sur le moule, la couleur tombe
+  // dedans comme un tampon, et la valeur s'écrit en montant. L'obturateur
+  // remonte de la pièce — c'est elle qu'il suit sur le tapis, pas l'écran.
+  a.obturateurs.current.push({ pieceId: f.piece.id, couleur, age: 0 });
+  ajouterEffet(a, position, f.valeur, couleur);
   souffler(a, f.juste ? 'sucre' : 'colere', position, f.juste ? 5 : 8, 0.5);
   if (!f.juste) a.secousse.declencher(1, 0.12);
 }

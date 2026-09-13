@@ -33,7 +33,17 @@ import { signatureDeLaVue, vue as calculerLaVue } from '../vue';
 import { File } from './File';
 import { Fin } from './Fin';
 import type { Atelier } from './gestes';
-import { accueillir, atelierNeuf, encaisser, fabriquerActions, jeterLeGateau, prelever, souffler } from './gestes';
+import {
+  accueillir,
+  atelierNeuf,
+  encaisser,
+  fabriquerActions,
+  jeterLeGateau,
+  obturateurs,
+  prelever,
+  souffler,
+  vieillir,
+} from './gestes';
 import { Pause } from './Pause';
 import { Pupitre } from './Pupitre';
 import { Reprise } from './Reprise';
@@ -57,8 +67,6 @@ interface Props {
 
 /** Sous cette largeur, un seul groupe de pupitre à la fois. */
 const ETROIT = 720;
-/** Le verdict de livraison reste deux secondes. */
-const DUREE_VERDICT = 2;
 
 function graineDuMoment(): number {
   return (Date.now() ^ 0x5f3a) >>> 0;
@@ -164,14 +172,7 @@ export function Service(props: Props) {
         }
       }
 
-      for (const effet of a.effets.current) effet.age += dt;
-      a.effets.current = a.effets.current.filter((e) => e.age < e.duree);
-      if (a.verdict.current) {
-        a.verdict.current.age += dt / DUREE_VERDICT;
-        if (a.verdict.current.age >= 1) a.verdict.current = null;
-      }
-      a.nuee.avancer(dt);
-      a.secousse.avancer(dt);
+      vieillir(a, dt);
 
       const dim = ajuster(canvas, ctx, conteneur.clientWidth, conteneur.clientHeight);
       a.plan.current = planifier(dim.largeur, dim.hauteur);
@@ -204,6 +205,7 @@ export function Service(props: Props) {
           nuee: a.nuee,
           secousse: a.secousse,
           ancres: a.ancres.current,
+          obturateurs: obturateurs(a),
         },
         dim.largeur,
         dim.hauteur,

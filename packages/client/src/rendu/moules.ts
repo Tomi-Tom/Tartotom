@@ -24,6 +24,8 @@ export interface OptionsMoules {
   calme?: boolean;
   /** L'abscisse, dans le canvas, de la carte de chaque moule : le haut de son fil. */
   ancres?: Readonly<Record<number, number>>;
+  /** Les prélèvements en cours : la progression (0 à 1) de l'obturateur, et sa couleur. */
+  obturateurs?: Readonly<Record<number, { progression: number; couleur: string }>>;
 }
 
 /** Le bout de tapis pendant lequel le moule tombe : 180 ms à trente secondes de traversée. */
@@ -66,6 +68,28 @@ function dessinerFil(ctx: CanvasRenderingContext2D, plan: Plan, carte: CarteVue,
   ctx.restore();
 }
 
+/**
+ * Geste signature 4 : l'obturateur du prélèvement. Une lame de la couleur du
+ * verdict passe sur le moule de haut en bas puis se retire — la couleur tombe
+ * dedans comme un tampon.
+ */
+function dessinerObturateur(
+  ctx: CanvasRenderingContext2D,
+  plan: Plan,
+  cx: number,
+  largeur: number,
+  o: { progression: number; couleur: string },
+): void {
+  const ouverture = 1 - Math.abs(2 * o.progression - 1);
+  const haut = plan.tapisY - plan.gateauH;
+  nommer(ctx, 'obturateur');
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = o.couleur;
+  ctx.fillRect(cx - largeur / 2, haut, largeur, plan.gateauH * ouverture);
+  ctx.restore();
+}
+
 function dessinerAnneau(ctx: CanvasRenderingContext2D, plan: Plan, cx: number, largeur: number) {
   nommer(ctx, 'anneau');
   marquerAnneau(ctx, cx, plan.tapisY);
@@ -102,5 +126,7 @@ export function dessinerMoules(
       { x: cx - largeur / 2, y: plan.tapisY - plan.gateauH - chute, largeur, hauteur: plan.gateauH },
       { ombre: true, points: 64, motifs: options.motifs ?? false },
     );
+    const obturateur = options.obturateurs?.[carte.pieceId];
+    if (obturateur) dessinerObturateur(ctx, plan, cx, largeur, obturateur);
   }
 }

@@ -44,6 +44,8 @@ export interface Scene {
   secousse: Secousse;
   /** L'abscisse de chaque carte de la file, dans le repère du canvas. */
   ancres?: Readonly<Record<number, number>>;
+  /** Les prélèvements en cours : l'obturateur qui passe sur le moule. */
+  obturateurs?: Readonly<Record<number, { progression: number; couleur: string }>>;
 }
 
 /** Les mots qui montent et s'effacent, au-dessus du tapis. */
@@ -84,6 +86,7 @@ export function dessinerScene(ctx: CanvasRenderingContext2D, scene: Scene, L: nu
     motifs: scene.motifs,
     calme: scene.calme,
     ...(scene.ancres ? { ancres: scene.ancres } : {}),
+    ...(scene.obturateurs ? { obturateurs: scene.obturateurs } : {}),
   });
 
   marquerCouche(ctx, 'vitrine');

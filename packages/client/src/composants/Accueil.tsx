@@ -1,15 +1,19 @@
 /**
- * La devanture.
+ * La devanture : le dos de la boîte.
+ *
+ * Format commun de la collection — l'enseigne, un gâteau qui tourne, la
+ * cartouche `TBP-011`, trois boutons : *Le service*, *L'atelier*, *Le carnet*,
+ * et le lien retour vers la cartouche du rack. Le gabarit viendra de
+ * `@tombp/arcade` (tâche 6.3) ; en attendant, l'écran est écrit au plus simple,
+ * pour que ce gabarit le remplace pièce par pièce sans rien redessiner.
  *
  * Le gâteau de l'accueil n'est pas une illustration : c'est une des douze
  * recettes de la maison, tirée à l'ouverture de la page et redessinée par le
- * même code que la vitrine. On voit donc tout de suite ce que le jeu sait
- * faire, et l'on n'a rien à charger pour cela.
+ * même code que la vitrine.
  *
  * Le bouton principal dit toujours **où l'on en est** — « Prendre le service 4 »
- * plutôt que « Jouer ». Un menu qui ne se souvient pas de la partie précédente
- * oblige à retrouver son niveau à chaque fois, et c'est la première chose qui
- * décourage de revenir.
+ * plutôt que « Jouer ». Et au premier lancement, la répétition est proposée
+ * avant tout : trente secondes valent mieux que 1 122 mots.
  */
 
 import { useMemo, useState } from 'react';
@@ -26,7 +30,7 @@ import {
 } from '@tartotom/engine';
 import type { Ecran } from '../ecrans';
 import type { ReglagesJoueur } from '../stockage';
-import { LienHub } from './LienHub';
+import { IDENTIFIANT, LienHub } from './LienHub';
 import { VignetteGateau } from './VignetteGateau';
 
 interface Props {
@@ -36,13 +40,18 @@ interface Props {
 }
 
 /** Le service à proposer : le premier ouvert qui n'a pas encore ses trois étoiles. */
-function serviceAProposer(carnet: Carnet): number {
+export function serviceAProposer(carnet: Carnet): number {
   const etoiles = etoilesParService(carnet);
   for (let n = 1; n <= DERNIER_SERVICE; n += 1) {
     if (!serviceJouable(carnet, n)) break;
     if ((etoiles[n] ?? 0) < 3) return n;
   }
   return DERNIER_SERVICE;
+}
+
+/** La répétition a-t-elle été faite ? C'est le carnet qui s'en souvient. */
+export function repetitionFaite(carnet: Carnet): boolean {
+  return carnet.appris.includes('repetition');
 }
 
 export function Accueil({ carnet, reglages, aller }: Props) {
@@ -52,12 +61,12 @@ export function Accueil({ carnet, reglages, aller }: Props) {
   const etoiles = useMemo(() => totalEtoiles(etoilesParService(carnet)), [carnet]);
   const prochain = useMemo(() => serviceAProposer(carnet), [carnet]);
   const nuit = nuitJouable(carnet);
-  const debutant = carnet.livrees === 0;
+  const premiereFois = !repetitionFaite(carnet);
 
   return (
     <div className="page">
       <div className="barre">
-        <LienHub />
+        <LienHub id={IDENTIFIANT} />
         <span style={{ display: 'flex', gap: 6 }}>
           <span className="pastille pastille--laiton">
             ★ {etoiles.obtenues}/{etoiles.sur}
@@ -72,15 +81,9 @@ export function Accueil({ carnet, reglages, aller }: Props) {
         <div className="enseigne">
           <h1>Tartotom</h1>
           <p>La chaîne de pâtisserie où le gâteau ne vous attend pas</p>
+          <span className="cartouche">{IDENTIFIANT}</span>
         </div>
 
-        {/*
-          La devanture est **allumée** : c'est la loi de l'identité, tout ce qui
-          se regarde est de la vitrine. Le bouton portait un `background: none`
-          en ligne, qui effaçait le dégradé de la classe et laissait le gâteau
-          flotter sur le bois — joli par accident, mais faux par principe, et
-          surtout privé du seul contraste qui fait ressortir un chocolat.
-        */}
         <button
           type="button"
           className="vitrine-accueil"
@@ -97,7 +100,17 @@ export function Accueil({ carnet, reglages, aller }: Props) {
           </p>
         )}
 
-        <nav className="menu" aria-label="Modes de jeu">
+        {premiereFois && (
+          <button
+            type="button"
+            className="bouton bouton--valide bouton--grand"
+            onClick={() => aller({ nom: 'repetition' })}
+          >
+            Apprendre en trente secondes
+          </button>
+        )}
+
+        <nav className="menu" aria-label="Le dos de la boîte">
           <button
             type="button"
             className="bouton bouton--principal mode-carte"
@@ -107,51 +120,12 @@ export function Accueil({ carnet, reglages, aller }: Props) {
               <IconeChaine />
             </span>
             <span>
-              <span className="mode-titre">
-                {debutant ? 'Prendre son premier service' : `Service ${prochain} — ${service(prochain).titre}`}
-              </span>
+              <span className="mode-titre">Prendre le service {prochain}</span>
               <span className="mode-detail">
-                {debutant
-                  ? 'Dix journées, trois objectifs chacune. On commence avec trois postes.'
-                  : service(prochain).devise}
+                {service(prochain).titre} — {service(prochain).devise}
               </span>
             </span>
           </button>
-
-          <button
-            type="button"
-            className="bouton bouton--fantome mode-carte"
-            onClick={() => aller({ nom: 'services' })}
-          >
-            <span className="mode-icone" aria-hidden="true">
-              <IconeCarte />
-            </span>
-            <span>
-              <span className="mode-titre">Tous les services</span>
-              <span className="mode-detail">
-                {etoiles.obtenues} étoiles sur {etoiles.sur}. Chaque service se rejoue.
-              </span>
-            </span>
-          </button>
-
-          {nuit && (
-            <button
-              type="button"
-              className="bouton bouton--valide mode-carte"
-              onClick={() => aller({ nom: 'nuit' })}
-            >
-              <span className="mode-icone" aria-hidden="true">
-                <IconeChrono />
-              </span>
-              <span>
-                <span className="mode-titre">La nuit blanche</span>
-                <span className="mode-detail">
-                  Trois minutes trente, les dix paliers à la suite.
-                  {carnet.meilleureNuit > 0 && ` Record : ${carnet.meilleureNuit.toLocaleString('fr-FR')}.`}
-                </span>
-              </span>
-            </button>
-          )}
 
           <button
             type="button"
@@ -168,12 +142,39 @@ export function Accueil({ carnet, reglages, aller }: Props) {
               </span>
             </span>
           </button>
+
+          <button
+            type="button"
+            className="bouton bouton--fantome mode-carte"
+            onClick={() => aller({ nom: 'carnet' })}
+          >
+            <span className="mode-icone" aria-hidden="true">
+              <IconeCarte />
+            </span>
+            <span>
+              <span className="mode-titre">Le carnet</span>
+              <span className="mode-detail">
+                {carnet.codes.length} recette{carnet.codes.length > 1 ? 's' : ''} trouvée
+                {carnet.codes.length > 1 ? 's' : ''}, {carnet.signatures.length} des douze de la maison.
+              </span>
+            </span>
+          </button>
         </nav>
 
         <div className="menu-secondaire">
-          <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'carnet' })}>
-            Le carnet ({carnet.codes.length})
+          <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'services' })}>
+            Tous les services · {etoiles.obtenues}/{etoiles.sur} ★
           </button>
+          {nuit && (
+            <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'nuit' })}>
+              La nuit blanche
+            </button>
+          )}
+          {!premiereFois && (
+            <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'repetition' })}>
+              Revoir la répétition
+            </button>
+          )}
           <button type="button" className="bouton bouton--fantome" onClick={() => aller({ nom: 'reglages' })}>
             Réglages
           </button>
@@ -220,16 +221,6 @@ function IconeCarte() {
           <rect key={`${r}${c}`} x={6 + c * 10} y={6 + r * 10} width="8" height="8" rx="2" />
         )),
       )}
-    </svg>
-  );
-}
-
-function IconeChrono() {
-  return (
-    <svg viewBox="0 0 40 40" width="40" height="40" {...TRAIT}>
-      <circle cx="20" cy="23" r="12" />
-      <path d="M16 6h8" />
-      <path d="M20 15v8l5 3" />
     </svg>
   );
 }

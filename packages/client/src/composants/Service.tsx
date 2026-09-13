@@ -194,6 +194,16 @@ export function Service(props: Props) {
         etroit: etroitRef.current,
         motifs: r.motifs,
       });
+      // L'avertissement sonore : la première image où une échéance passe sous
+      // 1,5 s, et elle seule. `bruit.alerte` tient la mémoire par moule et par
+      // poste — le plan la rangeait ici, elle est dans les bruitages pour que
+      // son test la voie.
+      if (!a.pause.current && !a.finie.current) {
+        for (const g of v.pupitre) {
+          if (g.urgent && g.cibleId !== null) bruit.alerte(g.cibleId, g.poste);
+        }
+      }
+
       dessinerScene(
         ctx,
         {
@@ -229,6 +239,9 @@ export function Service(props: Props) {
   }, [a, onEtat, terminer]);
 
   useSon(props.reglages);
+
+  // Un service qui commence n'a encore averti de rien.
+  useEffect(() => bruit.oublierAlertes(), []);
 
   const mettreEnPause = useCallback(
     (oui: boolean) => {
@@ -276,6 +289,9 @@ export function Service(props: Props) {
 
   const relancer = (depuis?: Partie) => {
     a.partie.current = depuis ?? neuve();
+    // Les avertissements déjà donnés appartiennent au service qui s'achève :
+    // les garder rendrait le suivant muet sur ses premiers moules.
+    bruit.oublierAlertes();
     a.effets.current = [];
     a.verdict.current = null;
     a.vitrine.current = [];

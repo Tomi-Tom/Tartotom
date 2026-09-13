@@ -178,6 +178,12 @@ export interface GroupeVue {
   /** Secondes avant que le poste ne se ferme pour son moule. `null` si rien à faire. */
   echeance: number | null;
   urgent: boolean;
+  /**
+   * Le moule que ce poste vise, s'il y en a un. L'écran s'en sert pour
+   * n'avertir qu'une fois par moule et par poste : une alerte qui se répète à
+   * chaque image n'avertit plus de rien.
+   */
+  cibleId: number | null;
   /** Ce que ce poste dit encore de son moule : « 1/2 · chocolat », « à défourner ». */
   etat: string;
   /** La valeur affichée et celle que le moule qui approche demande. */
@@ -348,6 +354,7 @@ function groupeDe(partie: Partie, poste: Poste, motifs: boolean): GroupeVue {
     valeur: valeurDeLaMolette(partie, poste),
     echeance,
     urgent: echeance !== null && echeance < URGENT,
+    cibleId: cible?.id ?? null,
     etat: etatDuGroupe(poste, cible),
     remede: desaccord ? { affiche: desaccord.affiche, voulu: desaccord.voulu } : null,
     boutons: boutonsDuPoste(partie, poste, cible, motifs),

@@ -10,6 +10,7 @@
  * trois fois par seconde devient une bouillie au bout de dix secondes.
  */
 
+import type { Poste } from '@tartotom/engine';
 import { bruitBlanc, bus, reveiller } from './moteur';
 
 interface Note {
@@ -276,4 +277,46 @@ export function porteQuiClaque(): void {
     { hz: 1320, quand: 0.05, duree: 0.3, volume: 0.06, forme: 'sine' },
     { hz: 1397, quand: 0.06, duree: 0.28, volume: 0.06, forme: 'sine' },
   ]);
+}
+
+/**
+ * L'avertissement : une échéance vient de passer sous 1,5 s.
+ *
+ * Deux notes très brèves, à la quinte, dont la hauteur dit **quel poste** :
+ * le moule est grave, le décor est aigu, dans l'ordre du tapis. On apprend
+ * donc où regarder sans lire, ce qui est tout l'objet d'un avertissement.
+ *
+ * Et il ne part **qu'une fois par moule et par poste**. C'est la règle qui
+ * compte, et elle est tenue ici plutôt que dans l'écran : un avertissement
+ * permanent n'est pas un avertissement, il apprend à ignorer le signal qui le
+ * porte. Le plan rangeait cette mémoire dans `Service.tsx` ; elle est ici pour
+ * que le test la voie.
+ *
+ * Rend `true` quand la note est effectivement partie.
+ */
+const HAUTEUR_DU_POSTE: Record<Poste, number> = {
+  moule: 740,
+  pate: 831,
+  four: 932,
+  glacage: 1047,
+  decor: 1175,
+};
+
+const dejaAverti = new Set<string>();
+
+export function alerte(pieceId: number, poste: Poste): boolean {
+  const cle = `${pieceId}:${poste}`;
+  if (dejaAverti.has(cle)) return false;
+  dejaAverti.add(cle);
+  const hz = HAUTEUR_DU_POSTE[poste];
+  jouerNotes([
+    { hz, quand: 0, duree: 0.07, volume: 0.08, forme: 'triangle' },
+    { hz: hz * 1.5, quand: 0.07, duree: 0.09, volume: 0.07, forme: 'triangle' },
+  ]);
+  return true;
+}
+
+/** Entre deux services, on oublie : sinon le second serait muet. */
+export function oublierAlertes(): void {
+  dejaAverti.clear();
 }

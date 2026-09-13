@@ -17,7 +17,16 @@
  * passe pas : c'est l'affaire du canvas, qui lit la chaîne directement.
  */
 
-import type { Critere, Gateau, Livraison, Partie, Piece, Poste } from '@tartopom/engine';
+import type {
+  Bulletin,
+  Critere,
+  Cuisson,
+  Gateau,
+  Livraison,
+  Partie,
+  Piece,
+  Poste,
+} from '@tartopom/engine';
 import {
   DECOR_COURT,
   DECOR_TEINTES,
@@ -26,11 +35,16 @@ import {
   MOTIF_PARFUM,
   POSTES,
   bilanDeLaPiece,
+  critereJuste,
   dansLaZone,
   desaccords,
   irrattrapable,
+  libelleCritere,
   nomForme,
   nomParfum,
+  noter,
+  pieceAJeter,
+  repartie,
   repereDe,
   teintesDe,
   zoneDuPoste,
@@ -362,6 +376,94 @@ function conseilDe(groupes: readonly GroupeVue[]): Poste {
   return fautive ? fautive.poste : 'moule';
 }
 
+/* ------------------------------------------------------------------ */
+/* Le verdict de livraison                                             */
+/* ------------------------------------------------------------------ */
+
+export interface LigneVerdict {
+  critere: Critere | 'cuisson';
+  juste: boolean;
+  /** « glaçage : sans glaçage, il voulait fraise », ou « forme : cœur ». */
+  texte: string;
+}
+
+export interface VerdictVue {
+  nom: string;
+  visage: number;
+  commande: Gateau;
+  livre: Gateau;
+  lignes: LigneVerdict[];
+  parfait: boolean;
+  etoiles: number;
+  points: number;
+  /** Ce que le client dit en repartant, écrit à la main dans `clientele.ts`. */
+  phrase: string;
+  /** De 0 à 1 : l'âge du verdict, pour qu'il s'efface au bout de deux secondes. */
+  age: number;
+}
+
+/**
+ * La cuisson ratée, en un mot que le client dirait. `nomCuisson` du moteur
+ * écrit « trop cuit » pour le carnet ; au comptoir, on dit « brûlé ».
+ */
+const CUISSON_RATEE: Record<Exclude<Cuisson, 'dore'>, string> = {
+  cru: 'cru',
+  pale: 'à peine cuit',
+  brule: 'brûlé',
+};
+
+/**
+ * Correction du P1 « le verdict ne dit jamais ce qui a raté » : `noter()` a
+ * le détail depuis toujours, il n'était jamais montré. Les lignes se
+ * recalculent depuis la pièce plutôt que d'être lues dans le bulletin, pour
+ * que la vue reste juste même sur une livraison fabriquée à la main.
+ */
+function verdictDe(livraison: Livraison, age: number): VerdictVue {
+  const { piece } = livraison;
+  const commande = piece.commande.gateau;
+  const livre = piece.gateau;
+  const bulletin: Bulletin =
+    (livraison.bulletin as Bulletin | undefined) ?? noter(piece.commande, livre);
+
+  const lignes: LigneVerdict[] = piece.commande.criteres.map((critere) => {
+    const juste = critereJuste(critere, commande, livre);
+    const nom = LIBELLE_CRITERE[critere].toLowerCase();
+    const attendu = libelleCritere(critere, commande);
+    return {
+      critere,
+      juste,
+      texte: juste
+        ? `${nom} : ${attendu}`
+        : `${nom} : ${libelleCritere(critere, livre)}, il voulait ${attendu}`,
+    };
+  });
+  // La ligne de cuisson n'apparaît que si elle n'est pas dorée : personne ne
+  // commande un gâteau brûlé, donc il n'y a rien à cocher quand il est bon.
+  if (livre.cuisson !== 'dore') {
+    lignes.push({ critere: 'cuisson', juste: false, texte: `cuisson : ${CUISSON_RATEE[livre.cuisson]}` });
+  }
+
+  return {
+    nom: piece.commande.client.nom,
+    visage: piece.commande.client.graine,
+    commande,
+    livre,
+    lignes,
+    parfait: lignes.every((l) => l.juste) && livre.cuisson === 'dore',
+    etoiles: bulletin.etoiles,
+    points: bulletin.points,
+    phrase: repartie(piece.commande.client, bulletin.etoiles, piece.id),
+    age: Math.max(0, Math.min(1, age)),
+  };
+}
+
+/** Le gâteau que la poubelle prendrait, et s'il vaut la peine d'être jeté. */
+function aJeterDe(partie: Partie): Vue['aJeter'] {
+  const piece = pieceAJeter(partie.chaine);
+  if (!piece) return null;
+  return { pieceId: piece.id, nom: piece.commande.client.nom, compromis: irrattrapable(piece) };
+}
+
 export interface EtatVue {
   partie: Partie;
   /** Les gâteaux parfaits déjà servis, dans l'ordre. */
@@ -380,6 +482,10 @@ export interface Vue {
   /** Un onglet par poste ouvert, toujours : la machine conseille, elle n'impose pas. */
   onglets: OngletVue[];
   conseille: Poste;
+  verdict: VerdictVue | null;
+  vitrine: Gateau[];
+  /** Ce que le bouton de poubelle vise, ou `null`. */
+  aJeter: { pieceId: number; nom: string; compromis: boolean } | null;
 }
 
 export function vue(etat: EtatVue): Vue {
@@ -392,5 +498,8 @@ export function vue(etat: EtatVue): Vue {
     pupitre: etat.etroit ? groupes.filter((g) => g.poste === conseille) : groupes,
     onglets: groupes.map((g) => ({ poste: g.poste, court: repereDe(g.poste).court, urgent: g.urgent })),
     conseille,
+    verdict: etat.verdict ? verdictDe(etat.verdict.livraison, etat.verdict.age) : null,
+    vitrine: etat.vitrine,
+    aJeter: aJeterDe(partie),
   };
 }

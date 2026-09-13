@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { jouer, nomForme, nouvellePartie, regler } from '@tartopom/engine';
-import type { Forme, Partie } from '@tartopom/engine';
+import { jouer, nomForme, noter, nouvellePartie, regler } from '@tartopom/engine';
+import type { Forme, Gateau, Livraison, Partie } from '@tartopom/engine';
 import { vue } from './vue';
 
 /** Avance la partie de `ticks` pas de 1/60 s, comme la vraie boucle. */
@@ -178,5 +178,92 @@ describe('vue — le pupitre', () => {
     expect(etroit.pupitre[0]?.poste).toBe(etroit.conseille);
     // Les onglets restent : la machine conseille, elle n’impose pas.
     expect(etroit.onglets.map((o) => o.poste)).toEqual(large.pupitre.map((g) => g.poste));
+  });
+});
+
+/* Des fabriques locales : une livraison faite à la main, pour ne pas dépendre
+   d’une partie jouée. */
+
+function gateauA(): Gateau {
+  return { forme: 'rond', couches: ['vanille'], cuisson: 'dore', glacage: 'aucun', decors: [] };
+}
+function gateauB(): Gateau {
+  return { forme: 'coeur', couches: ['chocolat', 'fraise'], cuisson: 'dore', glacage: 'fraise', decors: ['cerise'] };
+}
+function gateauC(): Gateau {
+  return { forme: 'carre', couches: ['citron'], cuisson: 'dore', glacage: 'pistache', decors: ['perles', 'bougie'] };
+}
+
+function livraisonDe(commande: Gateau, livre: Gateau, avecBulletin = true): Livraison {
+  const c = {
+    id: 1,
+    criteres: ['forme', 'etages', 'glacage'] as const,
+    client: { nom: 'Alix', graine: 7, humeur: 1 },
+    gateau: commande,
+  };
+  const piece = {
+    id: 1,
+    x: 1,
+    passes: ['moule', 'pate', 'four', 'glacage'] as const,
+    defourneA: 0.6,
+    gateau: livre,
+    commande: c,
+  };
+  return {
+    piece: piece as never,
+    bulletin: avecBulletin ? noter(c as never, livre) : (undefined as never),
+  };
+}
+
+function leVerdictDeFraise(): { livraison: Livraison; age: number } {
+  return { livraison: livraisonDe({ ...gateauA(), glacage: 'fraise' }, gateauA()), age: 0.4 };
+}
+function leVerdictParfait(): { livraison: Livraison; age: number } {
+  return { livraison: livraisonDe(gateauB(), gateauB()), age: 0 };
+}
+function leVerdictBrule(): { livraison: Livraison; age: number } {
+  return { livraison: livraisonDe(gateauA(), { ...gateauA(), cuisson: 'brule' }), age: 0 };
+}
+
+describe('vue — le verdict de livraison', () => {
+  it('montre le commandé et le livré côte à côte', () => {
+    const p = nouvellePartie('service', 4, { numeroService: 3 });
+    // Une livraison fabriquée à la main, sans bulletin : la vue ne doit pas en dépendre.
+    const livraison = livraisonDe({ ...gateauA(), glacage: 'fraise' }, gateauA(), false);
+    const v = vue({ partie: p, vitrine: [], verdict: { livraison, age: 0.4 }, etroit: false });
+    expect(v.verdict?.commande.glacage).toBe('fraise');
+    expect(v.verdict?.livre.glacage).toBe('aucun');
+  });
+
+  it('nomme la ligne ratée en toutes lettres, pas « ce n’est pas ce que j’avais commandé »', () => {
+    // La seule phrase que v1 savait dire. Elle a coûté le score de l’enfant de
+    // huit ans, qui n’a jamais su ce qu’il avait raté.
+    const p = nouvellePartie('service', 4, { numeroService: 3 });
+    const v = vue({ partie: p, vitrine: [], verdict: leVerdictDeFraise(), etroit: false });
+    const ratee = v.verdict?.lignes.find((l) => !l.juste);
+    expect(ratee?.texte).toBe('glaçage : sans glaçage, il voulait fraise');
+  });
+
+  it('dit « parfait » et rien d’autre quand tout y est', () => {
+    const p = nouvellePartie('service', 4, { numeroService: 3 });
+    const v = vue({ partie: p, vitrine: [], verdict: leVerdictParfait(), etroit: false });
+    expect(v.verdict?.parfait).toBe(true);
+    expect(v.verdict?.lignes.every((l) => l.juste)).toBe(true);
+  });
+
+  it('nomme la cuisson quand c’est elle qui rate, même si tout le reste est juste', () => {
+    const p = nouvellePartie('service', 4, { numeroService: 3 });
+    const v = vue({ partie: p, vitrine: [], verdict: leVerdictBrule(), etroit: false });
+    expect(v.verdict?.lignes.map((l) => l.texte).join(' ')).toMatch(/brûlé/);
+    expect(v.verdict?.parfait).toBe(false);
+  });
+});
+
+describe('vue — la vitrine', () => {
+  it('rend les gâteaux parfaits du service, dans l’ordre où ils sont sortis', () => {
+    const p = nouvellePartie('service', 4, { numeroService: 1 });
+    const trois = [gateauA(), gateauB(), gateauC()];
+    const v = vue({ partie: p, vitrine: trois, verdict: null, etroit: false });
+    expect(v.vitrine).toEqual(trois);
   });
 });

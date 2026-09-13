@@ -69,4 +69,24 @@ describe('la file', () => {
     render(<File vue={avec} onJeter={() => {}} score={0} vies={3} reste={6} />);
     expect(screen.getByRole('button', { name: /Paloma/ })).toBeEnabled();
   });
+
+  it('fait entrer une carte neuve avec la classe d’entrée, une seule fois', () => {
+    const v = vueDe(partieAu(6, 9, 40));
+    const moins = { ...v, file: v.file.slice(0, -1) };
+    const { rerender } = render(<File vue={moins} onJeter={() => {}} score={0} vies={3} reste={6} />);
+    rerender(<File vue={v} onJeter={() => {}} score={0} vies={3} reste={6} />);
+    const neuve = screen.getAllByRole('listitem').at(-1);
+    expect(neuve).toHaveClass('carte-client--entre');
+    expect(screen.getAllByRole('listitem')[0]).not.toHaveClass('carte-client--entre');
+    rerender(<File vue={v} onJeter={() => {}} score={0} vies={3} reste={6} />);
+    expect(screen.getAllByRole('listitem').at(-1)).not.toHaveClass('carte-client--entre');
+  });
+
+  it('ne fait rien bouger en mode calme', () => {
+    const v = vueDe(partieAu(6, 9, 40));
+    const moins = { ...v, file: v.file.slice(0, -1) };
+    const { rerender } = render(<File vue={moins} onJeter={() => {}} score={0} vies={3} reste={6} calme />);
+    rerender(<File vue={v} onJeter={() => {}} score={0} vies={3} reste={6} calme />);
+    expect(screen.getAllByRole('listitem').at(-1)).not.toHaveClass('carte-client--entre');
+  });
 });

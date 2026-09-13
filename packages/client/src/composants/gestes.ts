@@ -7,7 +7,7 @@
  * références mutables que la boucle lit soixante fois par seconde.
  */
 
-import type { Carnet, Franchissement, Gateau, Livraison, Partie } from '@tartotom/engine';
+import type { Carnet, Franchissement, Gateau, Livraison, Partie, Piece } from '@tartotom/engine';
 import {
   ETAGES_MAX,
   MAISON,
@@ -103,6 +103,13 @@ export function prelever(a: Atelier, f: Franchissement): void {
   ajouterEffet(a, position, f.valeur, f.juste ? MAISON.okSombre : MAISON.alerte);
   souffler(a, f.juste ? 'sucre' : 'colere', position, f.juste ? 5 : 8, 0.5);
   if (!f.juste) a.secousse.declencher(1, 0.12);
+}
+
+/** Un client entre : la clochette de la porte, et sa carte glisse dans la file. */
+export function accueillir(a: Atelier, piece: Piece): void {
+  void a;
+  void piece;
+  bruit.clochette();
 }
 
 /** Un gâteau arrive au comptoir : le carnet, la vitrine, le verdict, le son. */

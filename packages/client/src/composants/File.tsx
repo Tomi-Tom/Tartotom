@@ -15,6 +15,7 @@
  * le HUD de v1 était une quatrième bande, et il n'y en a que trois.
  */
 
+import { useEffect, useRef } from 'react';
 import type { Vue } from '../vue';
 import { VignetteGateau } from './VignetteGateau';
 import { VisageClient } from './VisageClient';
@@ -31,6 +32,8 @@ interface Props {
   reste: number;
   /** Écrire le signe des parfums sur les gâteaux commandés. */
   motifs?: boolean;
+  /** Le mode calme : rien ne glisse, rien ne rebondit. */
+  calme?: boolean;
 }
 
 function etatEnMots(etat: 'attente' | 'juste' | 'faux'): string {
@@ -48,8 +51,17 @@ function pluriel(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`;
 }
 
-export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false }: Props) {
+export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false, calme = false }: Props) {
   const aJeter = vue.aJeter;
+
+  // Geste signature 1 : la tête qui glisse dans la file. Une carte qu'on n'a
+  // pas encore vue entre par la gauche, une seule fois : les identifiants déjà
+  // vus sont retenus après chaque rendu, jamais pendant.
+  const vus = useRef<Set<number>>(new Set());
+  const neuves = new Set(vue.file.filter((c) => !vus.current.has(c.pieceId)).map((c) => c.pieceId));
+  useEffect(() => {
+    for (const carte of vue.file) vus.current.add(carte.pieceId);
+  });
   return (
     <header className="file">
       <div className="file-compteurs">
@@ -87,7 +99,9 @@ export function File({ vue, onJeter, onPause, score, vies, reste, motifs = false
           <li
             key={carte.pieceId}
             data-piece={carte.pieceId}
-            className={`carte-client${carte.compromis ? ' carte-client--compromise' : ''}`}
+            className={`carte-client${carte.compromis ? ' carte-client--compromise' : ''}${
+              !calme && neuves.has(carte.pieceId) ? ' carte-client--entre' : ''
+            }`}
             style={{ '--fil': carte.couleur, '--patience': carte.patience } as React.CSSProperties}
           >
             <div className="carte-tete">

@@ -33,7 +33,7 @@ import { signatureDeLaVue, vue as calculerLaVue } from '../vue';
 import { File } from './File';
 import { Fin } from './Fin';
 import type { Atelier } from './gestes';
-import { atelierNeuf, encaisser, fabriquerActions, jeterLeGateau, prelever, souffler } from './gestes';
+import { accueillir, atelierNeuf, encaisser, fabriquerActions, jeterLeGateau, prelever, souffler } from './gestes';
 import { Pause } from './Pause';
 import { Pupitre } from './Pupitre';
 import { Reprise } from './Reprise';
@@ -145,8 +145,12 @@ export function Service(props: Props) {
       const r = a.reglages.current;
 
       if (!a.pause.current && !a.finie.current) {
+        const avant = a.partie.current.chaine.pieces;
         const retour = jouer(a.partie.current, dt);
         a.partie.current = retour.partie;
+        for (const piece of retour.partie.chaine.pieces) {
+          if (!avant.some((x) => x.id === piece.id)) accueillir(a, piece);
+        }
         for (const livraison of retour.livraisons) encaisser(a, livraison);
         for (const f of retour.franchissements) prelever(a, f);
         if (retour.viesPerdues > 0) bruit.perdreUneVie();
@@ -302,6 +306,7 @@ export function Service(props: Props) {
         vies={partie.vies}
         reste={resteAServir(partie)}
         motifs={props.reglages.motifs}
+        calme={props.reglages.calme}
       />
       <div className="tapis" data-testid="tapis" ref={conteneurRef}>
         <canvas ref={canvasRef} role="img" aria-label={`Le tapis. ${voix}`} />

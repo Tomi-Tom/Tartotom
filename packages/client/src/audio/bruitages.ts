@@ -228,3 +228,15 @@ export function tic(urgent: boolean): void {
     { hz: urgent ? 1400 : 1000, quand: 0, duree: 0.05, volume: urgent ? 0.11 : 0.07, forme: 'square' },
   ]);
 }
+
+/* ------------------------------------------------------------------ */
+/* Les bruits des gestes signature (v2, ajouts seulement)              */
+/* ------------------------------------------------------------------ */
+
+/** La clochette de la porte : un client entre. Deux partiels, comme une vraie. */
+export function clochette(): void {
+  jouerNotes([
+    { hz: 1320, quand: 0, duree: 0.38, volume: 0.09, forme: 'sine' },
+    { hz: 1980, quand: 0.012, duree: 0.3, volume: 0.05, forme: 'sine' },
+  ]);
+}

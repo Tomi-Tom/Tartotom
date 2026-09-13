@@ -5,8 +5,14 @@ import type { Partie } from '@tartotom/engine';
 import { carnetVide } from '@tartotom/engine';
 import { REGLAGES_PAR_DEFAUT } from '../stockage';
 import { CLE_REPRISE } from '../reprise';
-import { partieAu, partieAuPoste } from '../test/fixtures';
+import * as bruit from '../audio/bruitages';
+import { partieAu, partieAuPoste, partieAvantEntree } from '../test/fixtures';
 import { Service } from './Service';
+
+vi.mock('../audio/bruitages', async (importer) => {
+  const vrai = await importer<typeof import('../audio/bruitages')>();
+  return { ...vrai, clochette: vi.fn() };
+});
 
 function props(numero: number) {
   return {
@@ -106,5 +112,16 @@ describe('l’écran de service', () => {
     window.localStorage.setItem(CLE_REPRISE, JSON.stringify(instantane()));
     render(<Service {...props(1)} />);
     expect(screen.queryByRole('button', { name: /Reprendre le service/ })).not.toBeInTheDocument();
+  });
+
+  it('fait tinter la clochette une fois par client qui entre', async () => {
+    const clochette = vi.mocked(bruit.clochette);
+    clochette.mockClear();
+    const depart = partieAvantEntree(1, 4);
+    const combien = depart.chaine.pieces.length;
+    let derniere: Partie = depart;
+    render(<Service {...props(1)} depart={depart} onEtat={(p) => (derniere = p)} />);
+    await waitFor(() => expect(derniere.chaine.pieces.length).toBe(combien + 1), { timeout: 3000 });
+    expect(clochette).toHaveBeenCalledTimes(1);
   });
 });

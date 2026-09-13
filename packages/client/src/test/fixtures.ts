@@ -32,3 +32,19 @@ export function vueDe(partie: Partie, etroit = false): Vue {
 }
 
 export { regler };
+
+/**
+ * La partie juste **avant** qu'un moule n'entre sur le tapis : l'image
+ * suivante le fait apparaître. Sert aux gestes d'entrée (clochette, chute).
+ */
+export function partieAvantEntree(numero: number, graine: number): Partie {
+  let p = nouvellePartie('service', graine, { numeroService: numero });
+  let garde = 0;
+  while (garde < 60 * 120) {
+    const suivante = jouer(p, 1 / 60).partie;
+    if (suivante.chaine.pieces.length > p.chaine.pieces.length) return p;
+    p = suivante;
+    garde += 1;
+  }
+  return p;
+}

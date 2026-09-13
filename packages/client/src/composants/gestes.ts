@@ -105,11 +105,14 @@ export function prelever(a: Atelier, f: Franchissement): void {
   if (!f.juste) a.secousse.declencher(1, 0.12);
 }
 
-/** Un client entre : la clochette de la porte, et sa carte glisse dans la file. */
+/**
+ * Un client entre : la clochette de la porte, sa carte glisse dans la file, et
+ * le distributeur lâche le moule — clac d'acier et nuage de farine.
+ */
 export function accueillir(a: Atelier, piece: Piece): void {
-  void a;
-  void piece;
   bruit.clochette();
+  bruit.clac();
+  souffler(a, 'farine', piece.x, 10, 0.8);
 }
 
 /** Un gâteau arrive au comptoir : le carnet, la vitrine, le verdict, le son. */

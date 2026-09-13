@@ -240,3 +240,15 @@ export function clochette(): void {
     { hz: 1980, quand: 0.012, duree: 0.3, volume: 0.05, forme: 'sine' },
   ]);
 }
+
+/**
+ * Le moule qui tombe sur le tapis : un « clac » d'acier — du bruit blanc
+ * filtré à 2,4 kHz, soixante millisecondes, et un clic basse fréquence
+ * dessous, sur le modèle exact de la sonnerie du four. Il part au moment où
+ * le moule touche le tapis, au bout de sa chute.
+ */
+export function clac(): void {
+  const chute = 0.17;
+  jouerSouffle({ quand: chute, duree: 0.06, volume: 0.13, de: 2400, vers: 2200, q: 3.2 });
+  jouerNotes([{ hz: 140, quand: chute, duree: 0.07, volume: 0.1, forme: 'square' }]);
+}

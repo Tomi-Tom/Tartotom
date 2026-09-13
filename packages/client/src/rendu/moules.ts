@@ -26,6 +26,27 @@ export interface OptionsMoules {
   ancres?: Readonly<Record<number, number>>;
 }
 
+/** Le bout de tapis pendant lequel le moule tombe : 180 ms à trente secondes de traversée. */
+export const CHUTE = 0.02;
+/** D'où il tombe, en points. */
+export const HAUTEUR_DE_CHUTE = 22;
+
+/**
+ * Geste signature 2 : le moule tombe au lieu d'apparaître. Une chute depuis
+ * vingt-deux points, puis un rebond amorti (`|sin|` décroissant), le tout sur
+ * les deux premiers centièmes de tapis. En mode calme, il est déjà posé.
+ */
+export function chuteDe(avancement: number, calme = false): number {
+  if (calme || avancement >= CHUTE || avancement < 0) return 0;
+  const t = avancement / CHUTE;
+  if (t < 0.55) {
+    const c = t / 0.55;
+    return HAUTEUR_DE_CHUTE * (1 - c * c);
+  }
+  const r = (t - 0.55) / 0.45;
+  return 3 * Math.abs(Math.sin(r * Math.PI)) * (1 - r);
+}
+
 /** La largeur d'un moule sur le tapis, bornée par la place entre deux postes. */
 export function largeurDuMoule(plan: Plan): number {
   return Math.min(plan.gateauH * 1.05, plan.tapisL / 4);
@@ -72,12 +93,13 @@ export function dessinerMoules(
     dessinerFil(ctx, plan, carte, cx, options.ancres?.[carte.pieceId] ?? cx);
     if (carte.compromis) dessinerAnneau(ctx, plan, cx, largeur);
 
+    const chute = chuteDe(carte.avancement, options.calme ?? false);
     nommer(ctx, `moule:${carte.pieceId}`);
-    marquerGateau(ctx, cx, plan.tapisY);
+    marquerGateau(ctx, cx, plan.tapisY - chute);
     dessinerGateau(
       ctx,
       carte.enCours,
-      { x: cx - largeur / 2, y: plan.tapisY - plan.gateauH, largeur, hauteur: plan.gateauH },
+      { x: cx - largeur / 2, y: plan.tapisY - plan.gateauH - chute, largeur, hauteur: plan.gateauH },
       { ombre: true, points: 64, motifs: options.motifs ?? false },
     );
   }

@@ -7,11 +7,12 @@ import { REGLAGES_PAR_DEFAUT } from '../stockage';
 import { CLE_REPRISE } from '../reprise';
 import * as bruit from '../audio/bruitages';
 import { partieAu, partieAuPoste, partieAvantEntree } from '../test/fixtures';
+import { Nuee } from '../rendu/particules';
 import { Service } from './Service';
 
 vi.mock('../audio/bruitages', async (importer) => {
   const vrai = await importer<typeof import('../audio/bruitages')>();
-  return { ...vrai, clochette: vi.fn() };
+  return { ...vrai, clochette: vi.fn(), clac: vi.fn() };
 });
 
 function props(numero: number) {
@@ -123,5 +124,18 @@ describe('l’écran de service', () => {
     render(<Service {...props(1)} depart={depart} onEtat={(p) => (derniere = p)} />);
     await waitFor(() => expect(derniere.chaine.pieces.length).toBe(combien + 1), { timeout: 3000 });
     expect(clochette).toHaveBeenCalledTimes(1);
+  });
+
+  it('fait tomber le moule avec un clac et un nuage de farine, une fois par entrée', async () => {
+    const clac = vi.mocked(bruit.clac);
+    clac.mockClear();
+    const emettre = vi.spyOn(Nuee.prototype, 'emettre');
+    const depart = partieAvantEntree(1, 4);
+    const combien = depart.chaine.pieces.length;
+    let derniere: Partie = depart;
+    render(<Service {...props(1)} depart={depart} onEtat={(p) => (derniere = p)} />);
+    await waitFor(() => expect(derniere.chaine.pieces.length).toBe(combien + 1), { timeout: 3000 });
+    expect(clac).toHaveBeenCalledTimes(1);
+    expect(emettre.mock.calls.filter((c) => c[0] === 'farine')).toHaveLength(1);
   });
 });

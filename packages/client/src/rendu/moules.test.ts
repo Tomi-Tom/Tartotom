@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { partieAu, vueDe } from '../test/fixtures';
 import { contexteFactice } from '../test/canvas';
-import { dessinerMoules } from './moules';
+import { CHUTE, chuteDe, dessinerMoules } from './moules';
 import { planifier } from './plan';
 
 describe('les moules', () => {
@@ -52,5 +52,29 @@ describe('les moules', () => {
     const ctx2 = contexteFactice();
     dessinerMoules(ctx2.ctx, planifier(1280, 800), compromis);
     expect(ctx2.anneaux.length).toBe(1);
+  });
+
+  it('fait tomber un moule qui vient d’entrer, et le pose au bout de sa chute', () => {
+    // Aujourd’hui il **apparaît**. Une pièce dont x < 0,02 est dessinée
+    // au-dessus de sa position finale, et l’écart décroît jusqu’à zéro.
+    expect(chuteDe(0)).toBeGreaterThan(10);
+    expect(chuteDe(0.004)).toBeLessThan(chuteDe(0));
+    expect(chuteDe(CHUTE * 0.5)).toBeLessThan(chuteDe(0.004));
+    expect(chuteDe(CHUTE)).toBe(0);
+    expect(chuteDe(0.3)).toBe(0);
+    for (let x = 0; x <= CHUTE; x += CHUTE / 20) expect(chuteDe(x)).toBeGreaterThanOrEqual(0);
+
+    const ctx = contexteFactice();
+    const v = vueDe(partieAu(6, 9, 40));
+    const entrant = { ...v, file: v.file.map((c, i) => ({ ...c, avancement: i === 0 ? 0.002 : c.avancement })) };
+    const plan = planifier(1280, 800);
+    dessinerMoules(ctx.ctx, plan, entrant);
+    const dessine = ctx.gateaux.find((g) => g.nom === `moule:${v.file[0]!.pieceId}`);
+    expect(dessine!.y).toBeLessThan(plan.tapisY);
+  });
+
+  it('pose le moule dès la première image en mode calme', () => {
+    expect(chuteDe(0, true)).toBe(0);
+    expect(chuteDe(0.01, true)).toBe(0);
   });
 });

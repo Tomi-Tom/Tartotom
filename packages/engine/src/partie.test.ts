@@ -74,10 +74,8 @@ describe('nouvellePartie', () => {
     const cible = canoniser({
       forme: 'etoile',
       couches: ['citron'],
-      garniture: 'aucune',
       cuisson: 'dore',
       glacage: 'fraise',
-      finition: 'lisse',
       decors: [],
     });
     const p = nouvellePartie('defi', 1, { cible });

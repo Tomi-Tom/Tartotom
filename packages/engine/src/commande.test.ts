@@ -17,8 +17,6 @@ describe('tirerGateau', () => {
         expect(g.couches.length).toBeLessThanOrEqual(p.etagesMax);
         for (const parfum of g.couches) expect(p.parfums).toContain(parfum);
         expect(p.glacages, `palier ${p.numero} · glaçage`).toContain(g.glacage);
-        if (g.couches.length >= 2) expect(p.garnitures).toContain(g.garniture);
-        if (g.glacage !== 'aucun') expect(p.finitions).toContain(g.finition);
         expect(g.decors.length).toBeLessThanOrEqual(p.decorsMax);
         expect(g.decors.length).toBeGreaterThanOrEqual(p.decorsMin);
         for (const decor of g.decors) expect(p.decors).toContain(decor);
@@ -33,8 +31,6 @@ describe('tirerGateau', () => {
       for (let i = 0; i < 200; i += 1) {
         const g = tirerGateau(alea, p);
         if (!ouverts.has('glacage')) expect(g.glacage, `palier ${p.numero}`).toBe('aucun');
-        if (!ouverts.has('garniture')) expect(g.garniture, `palier ${p.numero}`).toBe('aucune');
-        if (!ouverts.has('finition')) expect(g.finition, `palier ${p.numero}`).toBe('lisse');
         if (!ouverts.has('decor')) expect(g.decors, `palier ${p.numero}`).toEqual([]);
       }
     }

@@ -22,10 +22,8 @@ import type { Bulletin } from './note';
 const gateau: Gateau = {
   forme: 'rond',
   couches: ['vanille'],
-  garniture: 'aucune',
   cuisson: 'dore',
   glacage: 'fraise',
-  finition: 'lisse',
   decors: ['cerise'],
 };
 

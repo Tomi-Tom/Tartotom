@@ -15,6 +15,13 @@
  *
  * Rien ici ne calcule : tout vient de `vue.ts`. Ce composant met des boutons
  * sur des données, et c'est tout ce qu'il sait faire.
+ *
+ * Chaque groupe porte `data-poste` et chaque bouton `data-cle` : c'est le
+ * couple que `BoutonVue` porte déjà, et c'est par lui que l'automate de la
+ * tâche 8.2 retrouve dans le DOM le bouton que la stratégie du moteur désigne.
+ * Sans ces deux attributs, l'automate devrait viser au libellé — qui change
+ * avec la langue, la largeur et l'humeur d'un graphiste — et mesurerait
+ * l'écran d'hier.
  */
 
 import { useEffect, useState } from 'react';
@@ -91,6 +98,7 @@ function Molette({
           key={b.cle}
           type="button"
           className="molette-cran"
+          data-cle={b.cle}
           aria-pressed={b.actif}
           {...marqueDeFleche(b.cle, designe, decrit)}
           onClick={() => onCran(b.cle)}
@@ -122,6 +130,7 @@ function Boutons({
           key={b.cle}
           type="button"
           className={`bouton-action${b.actif ? ' bouton-action--posee' : ''}`}
+          data-cle={b.cle}
           disabled={!b.vivant}
           {...(groupe.poste === 'decor' ? { 'aria-pressed': b.actif } : {})}
           {...marqueDeFleche(b.cle, designe, decrit)}
@@ -178,6 +187,7 @@ function Groupe({
     <section
       role="group"
       aria-label={groupe.titre}
+      data-poste={groupe.poste}
       className={classes}
       style={
         groupe.echeance === null

@@ -16,7 +16,9 @@
     "check:purete": "node scripts/check-purete.mjs",
     "check:cibles": "node scripts/check-cibles.mjs",
     "check:catalogue": "node scripts/check-catalogue.mjs",
-    "check": "npm run typecheck && npm run check:purete && npm run check:cibles && npm run test && npm run build && npm run check:catalogue"
+    "check": "npm run typecheck && npm run check:purete && npm run check:cibles && npm run test && npm run build && npm run check:catalogue",
+    "check:jeu": "node scripts/jouer-les-dix.mjs http://localhost:5196",
+    "captures": "node scripts/captures.mjs http://localhost:5196"
   },
   "devDependencies": {
     "playwright": "1.63.0",

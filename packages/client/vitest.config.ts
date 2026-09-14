@@ -8,14 +8,15 @@ import { configDefaults, defineConfig } from 'vitest/config';
  * `node`, comme le moteur, et un `document` qui s'y glisserait ferait échouer
  * son test. Les écrans, eux, se montent en `jsdom`.
  *
- * Une exception à la règle « `.test.ts` en node » : `stockage.test.ts` touche
- * `localStorage`. Le renommer en `.test.tsx` serait un mensonge ; il est nommé
- * ici, dans le projet jsdom, et retiré du projet node.
+ * Deux exceptions à la règle « `.test.ts` en node » : `stockage.test.ts` touche
+ * `localStorage`, et `banc.test.ts` remplace `window.location`. Les renommer en
+ * `.test.tsx` serait un mensonge ; ils sont nommés ici, dans le projet jsdom,
+ * et retirés du projet node.
  *
  * (Le plan écrivait `environmentMatchGlobs` ; Vitest 3.2 l'a déprécié au
  * profit de `projects`, qui dit la même chose sans avertir à chaque lancement.)
  */
-const EN_JSDOM = ['src/**/*.test.tsx', 'src/stockage.test.ts'];
+const EN_JSDOM = ['src/**/*.test.tsx', 'src/stockage.test.ts', 'src/banc.test.ts'];
 
 export default defineConfig({
   plugins: [react()],
@@ -53,7 +54,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['src/**/*.test.ts'],
-          exclude: [...configDefaults.exclude, 'src/stockage.test.ts'],
+          exclude: [...configDefaults.exclude, 'src/stockage.test.ts', 'src/banc.test.ts'],
         },
       },
     ],

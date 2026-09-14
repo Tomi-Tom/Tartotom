@@ -16,6 +16,7 @@
 
 import type { Chaine, Piece } from './chaine';
 import { ZONE_DOREE, basculerDecor, defourner, regler, verser } from './chaine';
+import type { Decor, Forme, Glacage, Parfum } from './gateau';
 import { dansLaZone, zoneDuPoste } from './postes';
 import type { Partie } from './partie';
 import { jouer, nouvellePartie, objectifsDe } from './partie';
@@ -64,13 +65,33 @@ function cible(chaine: Chaine, poste: 'pate' | 'four' | 'decor'): Piece | undefi
 }
 
 /**
- * Ce que l'automate fait à cet instant, au plus un geste par pas.
+ * Un geste, nommé comme le pupitre le nomme.
+ *
+ * `poste` est le groupe de boutons, `cle` est la valeur — exactement le couple
+ * que `BoutonVue` porte côté client. C'est ce qui permet à l'automate du
+ * navigateur (`scripts/jouer-les-dix.mjs`) de jouer **la même stratégie** que
+ * la simulation sans la réécrire : elle lit un geste ici, elle cherche ce
+ * bouton-là dans le DOM, elle le presse. Si les deux divergent un jour, c'est
+ * l'écran qui ment, et c'est précisément ce qu'on veut mesurer.
+ */
+export type Geste =
+  | { poste: 'four'; cle: 'defourner' }
+  | { poste: 'moule'; cle: Forme }
+  | { poste: 'glacage'; cle: Glacage }
+  | { poste: 'pate'; cle: Parfum }
+  | { poste: 'decor'; cle: Decor };
+
+/**
+ * Ce que l'automate ferait à cet instant, ou `null` s'il n'y a rien à faire.
  *
  * L'ordre des priorités est celui d'un bon joueur : d'abord ce qui se ferme
  * (le four, qui a un instant juste), puis ce qui se pré-règle et va être
  * prélevé, puis ce qui reste.
+ *
+ * Pur, sans effet, et sans partie modifiée : c'est une **décision**, pas un
+ * coup joué. `unGeste` l'applique au moteur, l'automate la presse à l'écran.
  */
-function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
+export function prochainGeste(partie: Partie): Geste | null {
   const c = partie.chaine;
 
   // 1. Défourner dans la bande dorée. C'est la seule fenêtre qu'on ne rattrape
@@ -80,7 +101,7 @@ function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
     const z = zoneDuPoste('four');
     const avancement = (auFour.x - z.debut) / (z.fin - z.debut);
     if (avancement >= (ZONE_DOREE.debut + ZONE_DOREE.fin) / 2 - 0.02) {
-      return { partie: { ...partie, chaine: defourner(c) }, agi: true };
+      return { poste: 'four', cle: 'defourner' };
     }
   }
 
@@ -90,7 +111,7 @@ function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
     .sort((a, b) => b.x - a.x)[0];
   const voulueMoule = enFenetre?.commande.gateau.forme ?? c.file[0]?.gateau.forme;
   if (voulueMoule && c.reglages.moule !== voulueMoule) {
-    return { partie: { ...partie, chaine: regler(c, 'moule', voulueMoule) }, agi: true };
+    return { poste: 'moule', cle: voulueMoule };
   }
 
   // 3. Régler le glaçage pour le moule qui va franchir le poste.
@@ -100,7 +121,7 @@ function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
       .sort((a, b) => b.x - a.x)[0];
     const voulu = prochain?.commande.gateau.glacage;
     if (voulu && c.reglages.glacage !== voulu) {
-      return { partie: { ...partie, chaine: regler(c, 'glacage', voulu) }, agi: true };
+      return { poste: 'glacage', cle: voulu };
     }
   }
 
@@ -109,7 +130,7 @@ function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
   if (aLaPate) {
     const fait = aLaPate.gateau.couches.length;
     const suivant = aLaPate.commande.gateau.couches[fait];
-    if (suivant) return { partie: { ...partie, chaine: verser(c, suivant) }, agi: true };
+    if (suivant) return { poste: 'pate', cle: suivant };
   }
 
   // 5. Poser ou retirer un décor.
@@ -120,10 +141,29 @@ function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
     const aPoser = voulus.find((d) => !poses.includes(d));
     const aRetirer = poses.find((d) => !voulus.includes(d));
     const decor = aPoser ?? aRetirer;
-    if (decor) return { partie: { ...partie, chaine: basculerDecor(c, decor) }, agi: true };
+    if (decor) return { poste: 'decor', cle: decor };
   }
 
-  return { partie, agi: false };
+  return null;
+}
+
+/** La décision ci-dessus, appliquée au moteur. Au plus un geste par pas. */
+function unGeste(partie: Partie): { partie: Partie; agi: boolean } {
+  const g = prochainGeste(partie);
+  if (!g) return { partie, agi: false };
+  const c = partie.chaine;
+  switch (g.poste) {
+    case 'four':
+      return { partie: { ...partie, chaine: defourner(c) }, agi: true };
+    case 'moule':
+      return { partie: { ...partie, chaine: regler(c, 'moule', g.cle) }, agi: true };
+    case 'glacage':
+      return { partie: { ...partie, chaine: regler(c, 'glacage', g.cle) }, agi: true };
+    case 'pate':
+      return { partie: { ...partie, chaine: verser(c, g.cle) }, agi: true };
+    case 'decor':
+      return { partie: { ...partie, chaine: basculerDecor(c, g.cle) }, agi: true };
+  }
 }
 
 /** Joue un service entier à information parfaite, et rend ce qu'on en mesure. */

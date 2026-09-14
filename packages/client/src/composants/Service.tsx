@@ -16,8 +16,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Carnet, Gateau, Mode, Partie, Piece } from '@tartotom/engine';
-import { jouer, nouvellePartie, pieceAuPoste, resteAServir } from '@tartotom/engine';
+import { jouer, nouvellePartie, pieceAuPoste, prochainGeste, resteAServir } from '@tartotom/engine';
 import { annonce } from '../annonce';
+import { auBanc, brancherLeBanc } from '../banc';
 import * as bruit from '../audio/bruitages';
 import { arreterMusique, demarrerMusique } from '../audio/musique';
 import { commandeDuClavier, executer } from '../clavier';
@@ -106,6 +107,9 @@ export function Service(props: Props) {
   const derniereEcritureRef = useRef(0);
   const etroitRef = useRef(estEtroit());
   const signatureRef = useRef('');
+  // La vue de la dernière image, vivante : `instantane` ne change qu'à la
+  // signature, et le banc d'essai doit voir ce que l'écran montre *maintenant*.
+  const vueRef = useRef<Vue | null>(null);
 
   const [instantane, setInstantane] = useState<{ partie: Partie; vue: Vue }>(() => ({
     partie: a.partie.current,
@@ -194,6 +198,7 @@ export function Service(props: Props) {
         etroit: etroitRef.current,
         motifs: r.motifs,
       });
+      vueRef.current = v;
       // L'avertissement sonore : la première image où une échéance passe sous
       // 1,5 s, et elle seule. `bruit.alerte` tient la mémoire par moule et par
       // poste — le plan la rangeait ici, elle est dans les bruitages pour que
@@ -239,6 +244,30 @@ export function Service(props: Props) {
   }, [a, onEtat, terminer]);
 
   useSon(props.reglages);
+
+  /*
+   * Le banc d'essai (tâche 8.2).
+   *
+   * L'automate lit l'état vivant et le geste que la stratégie de `simulation.ts`
+   * ferait — la même fonction pure que le moteur, pas une copie —, puis il va
+   * presser **ce bouton-là** dans le DOM. Si l'écran ne lui laisse pas faire ce
+   * que le moteur autorise, c'est l'écran qui a tort, et c'est tout ce qu'on
+   * cherche à mesurer.
+   *
+   * `auBanc()` est faux partout sauf sur cette machine avec `banc=1` dans
+   * l'adresse : en ligne, cet effet ne s'exécute jamais.
+   */
+  useEffect(() => {
+    if (!auBanc()) return;
+    return brancherLeBanc({
+      partie: () => a.partie.current,
+      vue: () =>
+        vueRef.current ??
+        calculerLaVue({ partie: a.partie.current, vitrine: [], verdict: null, etroit: etroitRef.current }),
+      geste: () => (a.pause.current || a.finie.current ? null : prochainGeste(a.partie.current)),
+      pause: () => a.pause.current,
+    });
+  }, [a]);
 
   // Un service qui commence n'a encore averti de rien.
   useEffect(() => bruit.oublierAlertes(), []);

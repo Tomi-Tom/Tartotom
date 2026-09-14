@@ -212,7 +212,33 @@ Enchaîne, dans cet ordre :
 | `check:cibles` | 13 familles de cibles tactiles, toutes à 44 px ou plus, sans exemption pour les commandes « mineures » |
 | `test` | 557 tests — 321 au moteur, 236 au client |
 | `build` | Le paquet |
-| `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure hors de la famille `tombp.fr`, et le lien de retour vers le hub bien présent |
+| `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure hors de la famille `tombp.fr`, le lien de retour vers le hub bien présent, et les cinq faces de police déclarées avec leur fichier |
+
+### Ce que `check` ne peut pas tenir : le navigateur
+
+Trois contrôles demandent un serveur et un vrai navigateur. Ils ne sont **pas**
+dans `check` — un contrôle qui exige un serveur fait échouer les autres pour
+rien le jour où le serveur n'est pas là. On les lance à la main, après un
+`build`, sur `vite preview` :
+
+```
+npm run build
+(cd packages/client && npx vite preview --port 5196 --strictPort &)
+
+npm run check:jeu     # l'automate joue les dix services sur les vrais boutons
+npm run captures      # les vingt-sept écrans, aux trois formats, à regarder
+```
+
+| Contrôle | Ce qu'il tient |
+|---|---|
+| `check:jeu` | Les dix services joués dans Chromium, chacun entre 90 et 180 s avec trois étoiles. Il échoue aussi si un bouton que la stratégie du moteur désigne est absent ou éteint : c'est **l'écran** qu'il mesure, pas le moteur |
+| `captures` | Vingt-sept images dans le bac à sable. Elles ne s'assertent pas, elles se regardent : un libellé rogné, une carte qui déborde, un contraste qui a échappé au calcul |
+
+Les deux passent par le **banc d'essai** (`src/banc.ts`) : la page publie
+`window.__tartotom` — l'état vivant, la vue, et le geste qu'un joueur parfait
+ferait — mais **seulement** servie depuis cette machine et avec `banc=1` dans
+l'adresse. En ligne, le banc n'existe pas. `semer=1` ajoute un carnet complet en
+mémoire, pour ouvrir le service 10 sans avoir joué les neuf premiers.
 
 ## L'architecture, en deux paquets
 

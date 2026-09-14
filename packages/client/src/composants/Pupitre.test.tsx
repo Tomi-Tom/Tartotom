@@ -121,4 +121,22 @@ describe('le pupitre', () => {
     render(<Pupitre vue={vueDe(partieAu(1, 4, 1))} actions={RIEN} calme />);
     expect(screen.getByTestId('pupitre')).toHaveClass('pupitre-service--calme');
   });
+
+  it('rend chaque bouton adressable par son poste et sa clé', () => {
+    // C'est par ce couple que l'automate de la tâche 8.2 retrouve dans le DOM
+    // le bouton que la stratégie du moteur désigne. Viser au libellé ferait
+    // dépendre la mesure d'un mot que la maquette peut changer demain.
+    const vue = vueDe(partieAu(10, 4, 1));
+    render(<Pupitre vue={vue} actions={RIEN} />);
+    for (const groupe of vue.pupitre) {
+      const section = document.querySelector(`[data-poste="${groupe.poste}"]`);
+      expect(section, groupe.poste).not.toBeNull();
+      for (const bouton of groupe.boutons) {
+        expect(
+          section?.querySelector(`button[data-cle="${bouton.cle}"]`),
+          `${groupe.poste}/${bouton.cle}`,
+        ).not.toBeNull();
+      }
+    }
+  });
 });

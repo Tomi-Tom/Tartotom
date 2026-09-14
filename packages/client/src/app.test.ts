@@ -54,4 +54,40 @@ describe('la feuille de style', () => {
     expect(CSS).toMatch(/--plaque:\s*'Fraunces Variable'/);
     expect(CSS).not.toMatch(/work-sans|Work Sans/);
   });
+
+  it('rhabille les jetons d’`@tombp/arcade` sur la crème, et pas seulement sur le noyer', () => {
+    /*
+     * Trouvé à l'œil, sur les captures de la tâche 8.4, aux trois formats.
+     *
+     * `:root` accorde les cinq jetons du paquet pour un fond de **noyer** :
+     * craie sur noyer, 13,6:1, c'est juste. Mais l'écran de fin du paquet est
+     * monté dans un `.panneau`, qui est en **crème** — et le paquet ne peint
+     * que l'encre, jamais le fond. « Service terminé » et les trois lignes du
+     * résumé étaient donc écrits en craie sur de la crème : **1,07:1**, c'est
+     * du blanc sur du blanc. Le chiffre, lui, tenait à 2,10:1 par son accent —
+     * exactement le défaut P1 de l'audit, revenu par la porte du paquet.
+     *
+     * La feuille dit déjà la règle, vingt lignes plus haut : « chaque accent a
+     * sa version de vitrine ». Les jetons du paquet la suivent maintenant.
+     */
+    const surface = CSS.match(/\.panneau,[^{]*\{[^}]*\}/);
+    expect(surface, 'le bloc qui peint les surfaces de crème').not.toBeNull();
+    expect(surface![0]).toMatch(/--arcade-encre:\s*var\(--encre\)/);
+    expect(surface![0]).toMatch(/--arcade-fond:\s*var\(--creme\)/);
+    expect(surface![0]).toMatch(/--arcade-accent:\s*var\(--laiton-vitrine\)/);
+  });
+
+  it('n’accorde jamais un couple de jetons `arcade` sous 4,5:1', () => {
+    // Les deux accords, mesurés : celui de la racine (sur noyer) et celui des
+    // surfaces de crème. Un troisième qui apparaîtrait sans être mesuré est la
+    // façon dont ce défaut est arrivé la première fois.
+    const accords = [
+      { encre: '#f2e6d2', fond: '#241c18', accent: '#c9a227', ou: 'sur le noyer' },
+      { encre: '#2a211c', fond: '#f7eedc', accent: '#7a5f12', ou: 'sur la crème' },
+    ];
+    for (const a of accords) {
+      expect(contraste(a.encre, a.fond), `l’encre ${a.ou}`).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(a.accent, a.fond), `l’accent ${a.ou}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

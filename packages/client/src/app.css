@@ -450,6 +450,24 @@ button {
  * texture de surface du jeu, et elle suffit à tenir dix écrans.
  */
 .carte,
+/*
+ * Les surfaces de crème — et les jetons du paquet, qui suivent la surface.
+ *
+ * `:root` accorde les cinq jetons d'`@tombp/arcade` pour un fond de noyer :
+ * craie sur noyer, 13,6:1. Mais l'écran de fin du paquet est monté dans un
+ * `.panneau`, qui est en crème, et le paquet ne peint que l'encre — jamais le
+ * fond. « Service terminé » et les trois lignes du résumé se sont donc
+ * retrouvés écrits en craie sur de la crème : **1,07:1**, du blanc sur du
+ * blanc, et le chiffre à 2,10:1 par son accent. Le défaut P1 de l'audit,
+ * revenu par la porte du paquet commun, et invisible à tous les tests parce
+ * qu'aucun ne regardait un composant venu d'ailleurs.
+ *
+ * La règle était déjà écrite plus haut — « chaque accent a sa version de
+ * vitrine » ; il manquait de l'appliquer à ce qu'on héberge. Les jetons sont
+ * donc redéclarés ici, sur la surface, et non à la racine : n'importe quel
+ * composant du paquet posé sur de la crème hérite du bon accord, sans qu'on ait
+ * à le savoir.
+ */
 .panneau,
 .service-carte,
 .rangee,
@@ -458,6 +476,11 @@ button {
 .pupitre {
   background: var(--creme);
   color: var(--encre);
+  --arcade-encre: var(--encre);
+  --arcade-fond: var(--creme);
+  --arcade-trait: var(--laiton-vitrine);
+  --arcade-accent: var(--laiton-vitrine);
+  --arcade-fond-sur-accent: var(--creme);
   border-radius: var(--rayon);
   box-shadow: var(--emaille);
 }

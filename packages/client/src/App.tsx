@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Carnet } from '@tartotom/engine';
 import { carnetVide, retenirLecon, serviceJouable } from '@tartotom/engine';
+import { carnetSeme, semerDemande } from './banc';
 import type { Ecran } from './ecrans';
 import { depuisAdresse, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
@@ -38,7 +39,17 @@ export function App() {
   const [ecran, setEcran] = useState<Ecran>(() =>
     depuisAdresse(typeof window === 'undefined' ? '' : window.location.hash),
   );
-  const [carnet, setCarnet] = useState<Carnet>(() => chargerCarnet());
+  /*
+   * Le carnet, ou celui que le banc d'essai sème (tâche 8.3).
+   *
+   * `semerDemande()` est faux partout sauf sur cette machine avec `banc=1` et
+   * `semer=1` dans l'adresse. Le carnet semé n'est jamais sauvé tant qu'on n'y
+   * touche pas : `majCarnet` l'écrirait, mais l'audit ne joue pas — il mesure
+   * un écran, et repart.
+   */
+  const [carnet, setCarnet] = useState<Carnet>(() =>
+    semerDemande() ? carnetSeme() : chargerCarnet(),
+  );
   const [reglages, setReglages] = useState<ReglagesJoueur>(() => {
     const lus = chargerReglages();
     return mouvementReduitDemande() ? { ...lus, calme: true } : lus;
@@ -77,8 +88,31 @@ export function App() {
 
   // Un service fermé n'est pas jouable par son adresse non plus : sinon la
   // progression ne serait qu'une décoration qu'un lien contourne.
-  const demande: Ecran =
-    ecran.nom === 'service' && !serviceJouable(carnet, ecran.numero) ? { nom: 'services' } : ecran;
+  const ferme = ecran.nom === 'service' && !serviceJouable(carnet, ecran.numero);
+  const demande: Ecran = ferme ? { nom: 'services' } : ecran;
+
+  /*
+   * Et l'adresse suit.
+   *
+   * Sans cela, l'écran montre la carte pendant que la barre d'adresse dit
+   * `#/service/9` : ce fichier promet en tête que « l'écran courant se lit dans
+   * l'adresse et rien d'autre », et la promesse serait fausse au seul endroit
+   * où elle compte. Ce qu'elle achetait s'en va avec elle — le bouton
+   * « précédent » qui repasse par un écran jamais montré, un lien partagé qui
+   * annonce un service et sert une carte, un rechargement qui rejoue la
+   * redirection au lieu d'être déjà arrivé.
+   *
+   * `replace` et non une nouvelle entrée : l'adresse refusée n'a pas à occuper
+   * une case de l'historique, sinon « précédent » y retombe et rebondit.
+   */
+  useEffect(() => {
+    if (!ferme) return;
+    const voulue = versAdresse({ nom: 'services' });
+    if (window.location.hash !== voulue) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${voulue}`);
+      setEcran({ nom: 'services' });
+    }
+  }, [ferme]);
 
   // Le rideau de fer : l'écran ne change qu'une fois la plaque posée. Il cache
   // aussi le montage d'un écran de service — canvas, moteur et boucle d'images.

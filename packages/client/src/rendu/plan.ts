@@ -52,7 +52,12 @@ export function planifier(L: number, H: number): Plan {
   const gateauH = Math.max(44, Math.min(H * 0.42, 128, (L - marge * 2 - vitrineL) / 4.2));
   const zoneH = Math.min(tapisY, gateauH + 28);
   const tapisX = marge;
-  const tapisL = L - marge * 2 - vitrineL - marge;
+  // Un tapis n'a pas de longueur négative. Sous la largeur d'une vitrine et de
+  // trois marges — c'est-à-dire entre deux écrans, quand le rideau replie la
+  // bande et qu'`ajuster` rend 1×1 — il n'en reste rien, et c'est zéro qu'il
+  // faut rendre : une longueur négative se propageait jusqu'au rayon d'`arcTo`,
+  // qui lève, et l'exception coupait la boucle d'images.
+  const tapisL = Math.max(0, L - marge * 2 - vitrineL - marge);
 
   return {
     L,
@@ -66,7 +71,7 @@ export function planifier(L: number, H: number): Plan {
     gateauH,
     zoneY: tapisY - zoneH,
     zoneH: zoneH + tapisH,
-    vitrine: { x: L - marge - vitrineL, y: marge, largeur: vitrineL, hauteur: H - marge * 2 },
+    vitrine: { x: L - marge - vitrineL, y: marge, largeur: vitrineL, hauteur: Math.max(0, H - marge * 2) },
   };
 }
 

@@ -36,4 +36,28 @@ describe('le plan de la scène', () => {
       expect(xDe(p, 1)).toBeLessThanOrEqual(p.vitrine.x);
     }
   });
+
+  it('ne rend jamais de largeur négative, même sur un canvas d’une seule page', () => {
+    // Entre deux écrans, le rideau replie la bande du tapis : `clientWidth`
+    // vaut 0 le temps d’une image, `ajuster` rend 1×1, et la boucle appelle
+    // quand même `planifier`. Un tapis de largeur négative traversait alors
+    // tout le rendu jusqu’à `arcTo`, qui refuse un rayon négatif et coupait la
+    // boucle d’images.
+    const boites: ReadonlyArray<readonly [number, number]> = [
+      [1, 1],
+      [0, 0],
+      [40, 30],
+      [120, 90],
+      [320, 480],
+    ];
+    for (const [L, H] of boites) {
+      const p = planifier(L, H);
+      expect(p.tapisL, `${L}×${H} : la longueur du tapis`).toBeGreaterThanOrEqual(0);
+      expect(p.tapisH, `${L}×${H} : la hauteur du tapis`).toBeGreaterThan(0);
+      expect(p.vitrine.hauteur, `${L}×${H} : la vitrine`).toBeGreaterThanOrEqual(0);
+      for (const poste of POSTES) {
+        expect(zonePeinte(p, poste).largeur, `${L}×${H} : la zone ${poste}`).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
 });

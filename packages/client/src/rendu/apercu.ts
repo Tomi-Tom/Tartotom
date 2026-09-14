@@ -21,7 +21,12 @@ export function cheminArrondi(
   h: number,
   r: number,
 ): void {
-  const rayon = Math.min(r, l / 2, h / 2);
+  // Le plancher à zéro n'est pas une précaution de style : `arcTo` **lève** sur
+  // un rayon négatif, et ce chemin est tracé depuis une callback de
+  // `requestAnimationFrame`. Une boîte de largeur négative — le tapis, le temps
+  // d'une image, quand le rideau replie la bande et que le canvas tombe à 1×1 —
+  // emportait donc toute la boucle d'images avec elle.
+  const rayon = Math.max(0, Math.min(r, l / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + rayon, y);
   ctx.arcTo(x + l, y, x + l, y + h, rayon);

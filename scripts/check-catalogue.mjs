@@ -18,6 +18,15 @@
  *    l'exception du lien de retour vers l'arcade — qui, lui, est une
  *    convention de la maison et doit au contraire être présent.
  *
+ * 4. **Les polices sont vraiment servies.** Les cinq faces sont déclarées dans
+ *    la feuille livrée et chacune pointe sur un `.woff2` qui existe dans le
+ *    paquet. Le défaut qui a valu ce contrôle a été trouvé ailleurs dans la
+ *    collection : un `@import` de polices placé après un autre `@import` est
+ *    **supprimé** par Vite à la construction (« @import must precede all other
+ *    statements »), et le jeu était servi sans une seule de ses polices, sans
+ *    que rien n'échoue. Ici les faces sont écrites à la main, donc le piège
+ *    est structurellement absent — ce contrôle interdit son retour.
+ *
  * Il tourne après `build`, sur `dist`, et pas sur les sources : c'est ce qui
  * est servi qui compte.
  */
@@ -115,10 +124,61 @@ if (!retourTrouve) {
   fautes += 1;
 }
 
+// 4. Les polices sont déclarées, et leurs fichiers sont là.
+const FACES = [
+  ['Bree Serif', 400],
+  ['Instrument Sans', 400],
+  ['Instrument Sans', 600],
+  ['DM Mono', 500],
+  ['Fraunces Variable', null],
+];
+const feuilles = contenu.filter((f) => extname(f.nom).toLowerCase() === '.css');
+const styles = feuilles.map((f) => readFileSync(f.chemin, 'utf8')).join('\n');
+const fichiersLivres = new Set(contenu.map((f) => f.nom));
+
+if (feuilles.length === 0) {
+  console.error('Aucune feuille de style dans le paquet livré.');
+  fautes += 1;
+} else {
+  // Un `@import` survivant serait celui que Vite n'a pas su hisser, et il ne
+  // chargerait rien : les faces s'écrivent ici, jamais par import.
+  if (/@import/.test(styles)) {
+    console.error(
+      'La feuille livrée contient un `@import` : Vite supprime ceux qui ne précèdent pas tout le reste, et les polices ne seraient pas servies.',
+    );
+    fautes += 1;
+  }
+  const declarees = (styles.match(/@font-face\s*{[^}]*}/g) ?? []).length;
+  if (declarees !== FACES.length) {
+    console.error(`La feuille livrée déclare ${declarees} face${declarees > 1 ? 's' : ''} au lieu de ${FACES.length}.`);
+    fautes += 1;
+  }
+  for (const [famille] of FACES) {
+    if (!styles.includes(`font-family:${famille}`) && !styles.includes(`font-family: ${famille}`) && !styles.includes(`font-family:"${famille}"`) && !styles.includes(`font-family:'${famille}'`)) {
+      console.error(`La famille « ${famille} » n'est pas déclarée dans la feuille livrée.`);
+      fautes += 1;
+    }
+  }
+  // Chaque `url()` de police doit désigner un fichier réellement livré.
+  const reclames = [...styles.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/g)].map((m) =>
+    m[1].split('/').pop(),
+  );
+  if (reclames.length !== FACES.length) {
+    console.error(`La feuille livrée réclame ${reclames.length} fichiers de police au lieu de ${FACES.length}.`);
+    fautes += 1;
+  }
+  for (const nom of new Set(reclames)) {
+    if (!fichiersLivres.has(nom)) {
+      console.error(`La feuille réclame « ${nom} », qui n'est pas dans le paquet.`);
+      fautes += 1;
+    }
+  }
+}
+
 if (fautes > 0) {
   console.error(`\n${fautes} problème${fautes > 1 ? 's' : ''} dans le paquet livré.`);
   process.exit(1);
 }
 console.log(
-  `Paquet livré : ${(poids / 1024).toFixed(0)} Kio, ${contenu.length} fichiers, aucune image, aucun son, aucune requête extérieure.`,
+  `Paquet livré : ${(poids / 1024).toFixed(0)} Kio, ${contenu.length} fichiers, ${FACES.length} faces servies, aucune image, aucun son, aucune requête extérieure.`,
 );

@@ -34,6 +34,15 @@ interface Props {
   actions: Actions;
   /** Le mode calme : la couronne ne tourne pas, elle saute. */
   calme?: boolean;
+  /**
+   * La clé du bouton que la répétition désigne. Le bouton porte alors
+   * `data-designe`, et c'est là que la flèche s'ancre — un élément du DOM,
+   * jamais un dessin de canvas : la mise en page change avec la largeur, et
+   * une flèche peinte à des coordonnées désignerait le vide sur un téléphone.
+   */
+  designe?: string | null;
+  /** L'identifiant de la consigne, que le bouton désigné décrit. */
+  designeDecrit?: string;
 }
 
 /** « 2,7 s » : une décimale, la virgule française, l'unité. */
@@ -49,8 +58,28 @@ function Pastille({ bouton }: { bouton: BoutonVue }) {
   );
 }
 
+/** Ce que la répétition ajoute à un bouton, et rien sinon. */
+function marqueDeFleche(
+  cle: string,
+  designe: string | null | undefined,
+  decrit: string | undefined,
+): Record<string, string> {
+  if (cle !== designe) return {};
+  return { 'data-designe': 'true', ...(decrit ? { 'aria-describedby': decrit } : {}) };
+}
+
 /** Une molette : ses valeurs en cran, celle qu'elle porte enfoncée. */
-function Molette({ groupe, onCran }: { groupe: GroupeVue; onCran: (cle: string) => void }) {
+function Molette({
+  groupe,
+  onCran,
+  designe,
+  decrit,
+}: {
+  groupe: GroupeVue;
+  onCran: (cle: string) => void;
+  designe?: string | null;
+  decrit?: string;
+}) {
   const cran = Math.max(
     0,
     groupe.boutons.findIndex((b) => b.actif),
@@ -63,6 +92,7 @@ function Molette({ groupe, onCran }: { groupe: GroupeVue; onCran: (cle: string) 
           type="button"
           className="molette-cran"
           aria-pressed={b.actif}
+          {...marqueDeFleche(b.cle, designe, decrit)}
           onClick={() => onCran(b.cle)}
         >
           <Pastille bouton={b} />
@@ -74,7 +104,17 @@ function Molette({ groupe, onCran }: { groupe: GroupeVue; onCran: (cle: string) 
 }
 
 /** Un poste d'action : de gros boutons, éteints quand aucun moule n'est là. */
-function Boutons({ groupe, onPresser }: { groupe: GroupeVue; onPresser: (cle: string) => void }) {
+function Boutons({
+  groupe,
+  onPresser,
+  designe,
+  decrit,
+}: {
+  groupe: GroupeVue;
+  onPresser: (cle: string) => void;
+  designe?: string | null;
+  decrit?: string;
+}) {
   return (
     <div className={`actions actions--${groupe.poste}`}>
       {groupe.boutons.map((b) => (
@@ -84,6 +124,7 @@ function Boutons({ groupe, onPresser }: { groupe: GroupeVue; onPresser: (cle: st
           className={`bouton-action${b.actif ? ' bouton-action--posee' : ''}`}
           disabled={!b.vivant}
           {...(groupe.poste === 'decor' ? { 'aria-pressed': b.actif } : {})}
+          {...marqueDeFleche(b.cle, designe, decrit)}
           onClick={() => onPresser(b.cle)}
         >
           {groupe.poste !== 'four' && <Pastille bouton={b} />}
@@ -98,10 +139,14 @@ function Groupe({
   groupe,
   conseille,
   actions,
+  designe,
+  decrit,
 }: {
   groupe: GroupeVue;
   conseille: boolean;
   actions: Actions;
+  designe?: string | null;
+  decrit?: string;
 }) {
   const presser = (cle: string) => {
     switch (groupe.poste) {
@@ -158,15 +203,15 @@ function Groupe({
         )}
       </div>
       {groupe.genre === 'reglage' ? (
-        <Molette groupe={groupe} onCran={presser} />
+        <Molette groupe={groupe} onCran={presser} designe={designe} decrit={decrit} />
       ) : (
-        <Boutons groupe={groupe} onPresser={presser} />
+        <Boutons groupe={groupe} onPresser={presser} designe={designe} decrit={decrit} />
       )}
     </section>
   );
 }
 
-export function Pupitre({ vue, actions, calme = false }: Props) {
+export function Pupitre({ vue, actions, calme = false, designe, designeDecrit }: Props) {
   // L'onglet forcé, et le moule qui était en tête quand on l'a forcé : quand
   // ce moule quitte l'écran, le conseil reprend la main.
   const [force, setForce] = useState<{ poste: Poste; pieceId: number | null } | null>(null);
@@ -203,7 +248,14 @@ export function Pupitre({ vue, actions, calme = false }: Props) {
       )}
       <div className="groupes">
         {montres.map((g) => (
-          <Groupe key={g.poste} groupe={g} conseille={g.poste === vue.conseille} actions={actions} />
+          <Groupe
+            key={g.poste}
+            groupe={g}
+            conseille={g.poste === vue.conseille}
+            actions={actions}
+            designe={designe}
+            decrit={designeDecrit}
+          />
         ))}
       </div>
     </footer>

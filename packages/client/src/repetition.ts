@@ -74,6 +74,20 @@ function milieuDe(poste: Poste): number {
   return (z.debut + z.fin) / 2;
 }
 
+/**
+ * Le point du tapis où l'aiguille du four est au milieu du doré.
+ *
+ * `ZONE_DOREE` ne se lit pas sur le tapis : c'est une fraction de la traversée
+ * de la **zone du four**, et c'est ce que `defourner` mesure. Poser le moule à
+ * `x = 0,65` le mettrait au pâle, la troisième étape se solderait par un
+ * gâteau cru et la consigne se répéterait sans que rien ne dise pourquoi.
+ */
+function milieuDuDore(): number {
+  const z = zoneDuPoste('four');
+  const avancement = (ZONE_DOREE.debut + ZONE_DOREE.fin) / 2;
+  return z.debut + avancement * (z.fin - z.debut);
+}
+
 interface Place {
   /** Où le moule est posé sur le tapis. */
   x: number;
@@ -156,7 +170,7 @@ function etatPate(): Partie {
 function etatFour(): Partie {
   return scene([
     {
-      x: (ZONE_DOREE.debut + ZONE_DOREE.fin) / 2,
+      x: milieuDuDore(),
       veut: { forme: MOULE_VOULU, couches: [PARFUM_VOULU, PARFUM_VOULU] },
       porte: { forme: MOULE_VOULU, couches: [PARFUM_VOULU, PARFUM_VOULU] },
       passes: ['moule', 'pate'],

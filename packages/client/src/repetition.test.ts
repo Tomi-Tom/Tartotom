@@ -7,7 +7,7 @@
  * suite. Ici, c'est une donnée.
  */
 import { describe, expect, it } from 'vitest';
-import { verser } from '@tartotom/engine';
+import { defourner, verser } from '@tartotom/engine';
 import {
   ETAPES,
   avancerRepetition,
@@ -72,6 +72,17 @@ describe('la répétition', () => {
     expect(e.etape).toBe(1);
     expect(e.essais).toBe(1);
     expect(finie(e)).toBe(false);
+  });
+
+  it('pose le moule de la troisième étape au milieu du doré, et non au pâle', () => {
+    // `ZONE_DOREE` est une fraction de la traversée de la **zone du four**, et
+    // non une abscisse du tapis : un moule posé à 0,65 du tapis sort pâle, et
+    // la consigne se répète sans que rien ne dise au joueur ce qu'il a raté.
+    // Le geste désigné doit réussir l'étape du premier coup.
+    const p = ETAPES[2]!.etat();
+    const apres = { ...p, chaine: defourner(p.chaine) };
+    expect(apres.chaine.pieces[0]!.gateau.cuisson).toBe('dore');
+    expect(ETAPES[2]!.reussi(apres)).toBe(true);
   });
 
   it('enseigne la règle du jeu à la quatrième étape, avec deux moules', () => {

@@ -43,4 +43,34 @@ describe('la scène', () => {
       }
     }
   });
+
+  it('rend une image sur un canvas replié, sans lever — c’est là que la boucle mourait', () => {
+    /*
+     * Entre deux écrans, le rideau replie la bande du tapis : `clientWidth`
+     * tombe à 0 le temps d'une ou deux images, `ajuster` rend 1×1 comme il
+     * doit, et la boucle dessine quand même. Les longueurs deviennent
+     * négatives, les rayons avec elles, et `arcTo` comme `ellipse` **lèvent** —
+     * depuis une callback de `requestAnimationFrame`, donc la boucle d'images
+     * meurt sans un mot.
+     *
+     * Le contexte factice était permissif : il n'aurait jamais montré cela, et
+     * c'est pour cette raison qu'il refuse désormais un rayon négatif, comme le
+     * vrai. Ce test-ci est le seul qui l'exerce aux tailles dégénérées ; celui
+     * du dessus commence à 320 px et à 700 de haut, où rien ne se replie.
+     */
+    for (const [L, H] of [
+      [1, 1],
+      [2, 2],
+      [40, 30],
+      [120, 90],
+      [320, 120],
+    ] as ReadonlyArray<readonly [number, number]>) {
+      for (const s of [1, 5, 10]) {
+        expect(
+          () => dessinerScene(contexteFactice().ctx, sceneDe(s), L, H),
+          `${L}×${H}, service ${s}`,
+        ).not.toThrow();
+      }
+    }
+  });
 });

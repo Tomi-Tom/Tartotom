@@ -829,9 +829,20 @@ function mesurer(gateau: Gateau, cadre: Cadre): Mesures {
   const hauteurUnites = APLATI * 2 + pile + dresse + 0.14;
   const largeurUnites = 2.2;
 
-  const rayon = Math.min(
-    (cadre.largeur * 0.96) / largeurUnites,
-    (cadre.hauteur * 0.96) / hauteurUnites,
+  /*
+   * Le plancher à zéro n'est pas une coquetterie.
+   *
+   * Un cadre de hauteur négative — la vitrine d'un canvas replié à 1×1, le
+   * temps d'une image, quand le rideau passe d'un écran à l'autre — donnait un
+   * rayon négatif, et ce rayon ressortait en rayon d'`ellipse` sur l'assiette
+   * et sur l'ombre. Un vrai contexte **lève** là-dessus, l'exception part d'une
+   * callback de `requestAnimationFrame`, et la boucle d'images meurt avec elle.
+   * `dessinerGateau` renonce avant d'en arriver là ; ce plancher couvre
+   * `encombrement`, qui mesure sans dessiner et n'a pas ce garde-fou.
+   */
+  const rayon = Math.max(
+    0,
+    Math.min((cadre.largeur * 0.96) / largeurUnites, (cadre.hauteur * 0.96) / hauteurUnites),
   );
 
   // Le gâteau est calé **en bas** de son cadre, jamais centré.
@@ -880,6 +891,11 @@ export function dessinerGateau(
   cadre: Cadre,
   options: OptionsGateau = {},
 ): void {
+  // Un cadre sans surface n'a pas de gâteau à montrer. C'est le cas entre deux
+  // écrans, quand le rideau replie la bande et que le canvas tombe à 1×1 : il
+  // n'y a rien à peindre, et rien à signaler non plus.
+  if (!(cadre.largeur > 0) || !(cadre.hauteur > 0)) return;
+
   const nbPoints = options.points ?? 72;
   const points = contourCache(gateau.forme, nbPoints);
   const m = mesurer(gateau, cadre);

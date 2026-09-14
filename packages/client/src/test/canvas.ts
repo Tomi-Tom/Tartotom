@@ -10,6 +10,14 @@
  *
  * Sur un vrai contexte, ces affectations sont des propriétés inertes : elles ne
  * coûtent rien et ne changent rien au dessin.
+ *
+ * **Ce contexte refuse ce qu'un vrai contexte refuse.** Il a longtemps été
+ * permissif — toute méthode inconnue rendait `undefined` sans regarder ses
+ * arguments — et c'est ce qui a laissé passer deux fois le même défaut : un
+ * rayon négatif, né d'un canvas replié à 1×1 le temps d'une image, qui atteint
+ * `arcTo` ou `ellipse`. Le vrai contexte **lève**, l'exception part d'une
+ * callback de `requestAnimationFrame`, et la boucle d'images meurt avec elle.
+ * Deux cent trente-six tests de client dessinaient sans jamais pouvoir le voir.
  */
 
 export interface Rectangle {
@@ -95,6 +103,32 @@ export function contexteFactice(): ContexteFactice {
   let chemin: { x: number; y: number }[] = [];
   const nom = () => String(etat.__nom ?? '');
 
+  /*
+   * Les rayons, et le rang de l'argument qui les porte.
+   *
+   * Un vrai `CanvasRenderingContext2D` lève `IndexSizeError` sur un rayon
+   * négatif passé à `arc`, `arcTo` ou `ellipse`, et `RangeError` sur
+   * `roundRect`. Le faux en fait autant, avec la même phrase : une assertion
+   * qui ressemble à l'erreur du navigateur se reconnaît du premier coup d'œil.
+   */
+  const RAYONS: Record<string, readonly number[]> = {
+    arc: [2],
+    arcTo: [4],
+    ellipse: [2, 3],
+  };
+
+  function verifierLesRayons(methode: string, args: readonly unknown[]): void {
+    for (const rang of RAYONS[methode] ?? []) {
+      const r = args[rang];
+      if (typeof r === 'number' && (r < 0 || Number.isNaN(r))) {
+        throw new Error(
+          `Failed to execute '${methode}' on 'CanvasRenderingContext2D': ` +
+            `The radius provided (${r}) is negative.`,
+        );
+      }
+    }
+  }
+
   const methodes: Record<string, (...args: number[]) => unknown> = {
     fillRect: (x, y, l, h) => rectangles.push({ nom: nom(), x: x!, y: y!, largeur: l!, hauteur: h! }),
     strokeRect: (x, y, l, h) => rectangles.push({ nom: nom(), x: x!, y: y!, largeur: l!, hauteur: h! }),
@@ -123,9 +157,20 @@ export function contexteFactice(): ContexteFactice {
       if (cle === 'fillText' || cle === 'strokeText') {
         return (texte: string, x: number, y: number) => textes.push({ nom: nom(), texte, x, y });
       }
-      if (cle in methodes) return methodes[cle];
+      if (cle in methodes) {
+        const m = methodes[cle]!;
+        return (...args: number[]) => {
+          verifierLesRayons(cle, args);
+          return m(...args);
+        };
+      }
       if (cle in cible) return cible[cle];
-      return () => undefined;
+      // Les méthodes qu'on n'enregistre pas ne peignent rien ici, mais elles
+      // valident quand même leurs rayons : c'est tout ce qu'on leur demande.
+      return (...args: unknown[]) => {
+        verifierLesRayons(cle, args);
+        return undefined;
+      };
     },
     set: (cible, cle, valeur) => {
       if (cle === '__gateau') gateaux.push({ nom: nom(), ...(valeur as { x: number; y: number }) });

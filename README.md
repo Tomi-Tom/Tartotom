@@ -210,7 +210,7 @@ Enchaîne, dans cet ordre :
 | `typecheck` | TypeScript strict, `noUncheckedIndexedAccess` compris |
 | `check:purete` | Le moteur ne connaît ni `window`, ni `Math.random`, ni `Date.now` — le hasard se sème, le temps entre par `dt` |
 | `check:cibles` | 13 familles de cibles tactiles, toutes à 44 px ou plus, sans exemption pour les commandes « mineures » |
-| `test` | 557 tests — 321 au moteur, 236 au client |
+| `test` | 572 tests — 321 au moteur, 251 au client |
 | `build` | Le paquet |
 | `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure hors de la famille `tombp.fr`, le lien de retour vers le hub bien présent, et les cinq faces de police déclarées avec leur fichier |
 

@@ -109,6 +109,16 @@ se trompe. Cinq étapes, une trentaine de secondes. C'est ce qui remplace
 l'écran d'aide de v1, que personne ne lisait — et les quatre bulles qui
 interrompaient le geste qu'elles expliquaient.
 
+La flèche est un élément du DOM ancré au bouton, jamais un dessin de canvas :
+la mise en page change avec la largeur, et une flèche peinte à des coordonnées
+désignerait le vide sur un téléphone. Elle est reliée à la consigne par
+`aria-describedby`, pour qu'un lecteur d'écran dise la phrase avant le bouton,
+et en mode calme elle ne bat pas.
+
+C'est un chemin, pas un péage : *Passer* est là dès la première étape, et
+qu'on la fasse ou qu'on la passe, le carnet s'en souvient — on ne repose pas
+la question à chaque lancement.
+
 ---
 
 ## Ce qui n'est pas chargé
@@ -119,7 +129,7 @@ promettre.
 
 ```
 npm run build && npm run check:catalogue
-→ Paquet livré : 460 Kio, 9 fichiers, aucune image, aucun son,
+→ Paquet livré : 468 Kio, 9 fichiers, aucune image, aucun son,
   aucune requête extérieure.
 ```
 
@@ -200,7 +210,7 @@ Enchaîne, dans cet ordre :
 | `typecheck` | TypeScript strict, `noUncheckedIndexedAccess` compris |
 | `check:purete` | Le moteur ne connaît ni `window`, ni `Math.random`, ni `Date.now` — le hasard se sème, le temps entre par `dt` |
 | `check:cibles` | 13 familles de cibles tactiles, toutes à 44 px ou plus, sans exemption pour les commandes « mineures » |
-| `test` | 535 tests — 321 au moteur, 214 au client |
+| `test` | 557 tests — 321 au moteur, 236 au client |
 | `build` | Le paquet |
 | `check:catalogue` | Le paquet livré : aucune image, aucun son, aucune requête extérieure hors de la famille `tombp.fr`, et le lien de retour vers le hub bien présent |
 

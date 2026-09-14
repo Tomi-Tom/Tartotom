@@ -2792,6 +2792,19 @@ button {
   margin-top: 8px;
 }
 
+/*
+ * La porte de sortie : discrète, jamais absente.
+ *
+ * Le bouton du service passe par la répétition au premier lancement. Sans
+ * sortie, elle cesserait d'être un chemin pour devenir un péage — et un péage
+ * de trente secondes, c'est encore un péage.
+ */
+.repetition-passer {
+  margin-left: 8px;
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
 /* La fin : le dos de boîte revient, avec les deux sorties et l'accueil. */
 .repetition--finie .repetition-apres {
   color: var(--craie-douce);

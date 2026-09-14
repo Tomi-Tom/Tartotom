@@ -239,6 +239,30 @@ export function Repetition({ reglages, aller, surFin }: Props) {
               J’ai compris
             </button>
           )}
+          {/*
+            * La porte de sortie, discrète mais toujours là.
+            *
+            * Le bouton du service passe par ici au premier lancement : sans
+            * sortie, la répétition cesserait d'être un chemin pour devenir un
+            * péage. Passer **retient quand même la leçon** — le joueur a
+            * décidé, et on ne lui repose pas la question à chaque lancement.
+            *
+            * Elle disparaît à la dernière étape, où *J'ai compris* mène au
+            * même endroit : deux boutons pour une seule sortie feraient hésiter
+            * là où il n'y a rien à choisir.
+            */}
+          {etape.cle !== null && (
+            <button
+              type="button"
+              className="bouton bouton--fantome repetition-passer"
+              onClick={() => {
+                surFin();
+                aller({ nom: 'service', numero: 1 });
+              }}
+            >
+              Passer
+            </button>
+          )}
         </div>
       </div>
 

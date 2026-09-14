@@ -57,6 +57,24 @@ describe('l’accueil', () => {
     expect(screen.getByRole('button', { name: /Revoir la répétition/ })).toBeInTheDocument();
   });
 
+  it('fait passer par la répétition au tout premier lancement', async () => {
+    // Le bouton dit toujours « Prendre le service 1 » — c'est là que le joueur
+    // veut aller, et c'est là qu'il ira. La répétition est le chemin, pas une
+    // barrière : trente secondes, puis le service. Personne n'a jamais lu les
+    // 1 122 mots de l'écran d'aide, et c'est bien pour cela qu'ils sautaient.
+    const p = props(carnetVide());
+    render(<Accueil {...p} />);
+    await userEvent.click(screen.getByRole('button', { name: /Prendre le service 1/ }));
+    expect(p.aller).toHaveBeenCalledWith({ nom: 'repetition' });
+  });
+
+  it('mène droit au service une fois la répétition faite', async () => {
+    const p = props(retenirLecon(carnetVide(), 'repetition'));
+    render(<Accueil {...p} />);
+    await userEvent.click(screen.getByRole('button', { name: /Prendre le service 1/ }));
+    expect(p.aller).toHaveBeenCalledWith({ nom: 'service', numero: 1 });
+  });
+
   it('ne mène plus vers les règles : la répétition les remplace', () => {
     render(<Accueil {...props(carnetVide())} />);
     expect(screen.queryByText(/Comment on joue|Les règles/)).not.toBeInTheDocument();

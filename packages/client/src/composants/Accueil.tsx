@@ -128,7 +128,20 @@ export function Accueil({ carnet, reglages, aller }: Props) {
           <button
             type="button"
             className="bouton bouton--principal mode-carte"
-            onClick={() => aller({ nom: 'service', numero: prochain })}
+            /*
+             * Au tout premier lancement, ce bouton passe par la répétition.
+             *
+             * C'est le chemin, pas une barrière : la répétition dure trente
+             * secondes et finit sur *Prendre le service 1*. L'écran d'aide de
+             * v1 faisait l'inverse — 1 122 mots à côté du bouton, que personne
+             * ne lisait, et un premier service joué sans savoir qu'une molette
+             * appartient à la machine et non au gâteau. Qui veut sauter le fait
+             * dès la première étape, par *Passer* — et on ne le lui redemande
+             * plus jamais.
+             */
+            onClick={() =>
+              aller(premiereFois ? { nom: 'repetition' } : { nom: 'service', numero: prochain })
+            }
           >
             <span className="mode-icone" aria-hidden="true">
               <IconeChaine />

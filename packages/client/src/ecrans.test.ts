@@ -71,6 +71,13 @@ describe('depuisAdresse', () => {
     }
   });
 
+  it('ne connaît plus les règles : la répétition les remplace', () => {
+    // `#/regles` a été partagée, mise en favori, écrite dans un message. Elle
+    // ne doit pas mener à un écran blanc : elle retombe à l'accueil, sans bruit
+    // et sans redirection visible.
+    expect(depuisAdresse('#/regles')).toEqual({ nom: 'accueil' });
+  });
+
   it('renvoie à la carte quand le numéro de service n’existe pas', () => {
     // Plutôt qu'à l'accueil : le joueur voulait jouer, on lui montre où.
     for (const adresse of ['#/service/0', '#/service/99', '#/service/pomme', '#/service']) {

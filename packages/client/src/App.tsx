@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { Carnet } from '@tartotom/engine';
-import { carnetVide, serviceJouable } from '@tartotom/engine';
+import { carnetVide, retenirLecon, serviceJouable } from '@tartotom/engine';
 import type { Ecran } from './ecrans';
 import { depuisAdresse, versAdresse } from './ecrans';
 import { Accueil } from './composants/Accueil';
@@ -22,6 +22,7 @@ import { Atelier } from './composants/Atelier';
 import { CarnetEcran } from './composants/CarnetEcran';
 import { CarteDesServices } from './composants/CarteDesServices';
 import { Reglages } from './composants/Reglages';
+import { Repetition } from './composants/Repetition';
 import { Rideau, useRideau } from './composants/Rideau';
 import { Service } from './composants/Service';
 import type { ReglagesJoueur } from './stockage';
@@ -124,15 +125,20 @@ export function App() {
         />
       )}
       {ecranPermis.nom === 'services' && <CarteDesServices carnet={carnet} aller={aller} />}
-      {/* Provisoire : la répétition est bâtie par la partie 7. */}
+      {/*
+        * La répétition, et ce qu'elle laisse derrière elle.
+        *
+        * `retenirLecon` est appelé ici et nulle part ailleurs : le carnet vit
+        * au-dessus des écrans, et c'est le seul endroit d'où l'on puisse à la
+        * fois l'écrire et le sauver. Sans ce fil, l'écran marcherait, son test
+        * passerait, et le joueur referait la répétition à chaque lancement.
+        */}
       {ecranPermis.nom === 'repetition' && (
-        <div className="page">
-          <h2>En travaux</h2>
-          <p>La répétition est reconstruite par la partie 7 du plan.</p>
-          <button type="button" className="bouton" onClick={() => aller({ nom: 'accueil' })}>
-            L’accueil
-          </button>
-        </div>
+        <Repetition
+          reglages={reglages}
+          aller={aller}
+          surFin={() => majCarnet(retenirLecon(carnet, 'repetition'))}
+        />
       )}
       {ecranPermis.nom === 'carnet' && <CarnetEcran carnet={carnet} reglages={reglages} aller={aller} />}
       {ecranPermis.nom === 'atelier' && (
